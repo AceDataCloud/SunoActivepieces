@@ -21,7 +21,10 @@ ACTION = {
     'seedream': 'seedream', 'happyhorse': 'happyhorse', 'nano-banana': 'nano-banana',
     'acemusic': 'acemusic', 'kling': 'kling', 'veo': 'veo', 'flux': 'flux',
 }
-QUERY_NAMES = {'get_task', 'retrieve', 'retrieve_task'}
+QUERY_NAMES = {
+    'get_task', 'retrieve', 'retrieve_task',
+    'seedream_task_retrieve', 'happyhorse_task_retrieve', 'nano_banana_task_retrieve',
+}
 
 
 def wait_for_ce():

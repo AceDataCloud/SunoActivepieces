@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+from http.client import HTTPException
 import io
 import json
 import secrets
@@ -10,7 +11,7 @@ import tarfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -66,7 +67,7 @@ def registry():
         print(f"{row['name']}@{row['version']} integrity verified")
 
 
-def request(path, body=None, token=None):
+def request(path, body=None, token=None, timeout=190):
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -76,7 +77,7 @@ def request(path, body=None, token=None):
         data=json.dumps(body).encode() if body is not None else None,
     )
     try:
-        with urlopen(request, timeout=190) as response:
+        with urlopen(request, timeout=timeout) as response:
             payload = response.read()
             return response.status, json.loads(payload) if payload else None
     except HTTPError as error:
@@ -86,15 +87,17 @@ def request(path, body=None, token=None):
 def install():
     rows = json.loads((OUT / "ce-intake-registry.json").read_text())
     piece = next(row for row in rows if row["name"] == ACE_MUSIC)
+    readiness_error = "no response"
     for _ in range(90):
         try:
-            status, _ = request("/flags")
+            status, _ = request("/flags", timeout=5)
             if status == 200:
                 break
-        except (URLError, RuntimeError):
+        except (OSError, HTTPException, RuntimeError, json.JSONDecodeError) as error:
+            readiness_error = type(error).__name__
             time.sleep(2)
     else:
-        raise RuntimeError("Official CE did not become ready")
+        raise RuntimeError(f"Official CE did not become ready ({readiness_error})")
     status, auth = request("/authentication/sign-up", {
         "email": "ace-ci-validation@example.com",
         "password": secrets.token_urlsafe(24),

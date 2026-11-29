@@ -39,6 +39,15 @@ jobs:
             -v "$PWD/artifacts/fixture-requests.jsonl:/ace-ce-results/fixture-requests.jsonl" \
             activepieces/activepieces:0.94.0
           docker image inspect --format '{{json .RepoDigests}}' activepieces/activepieces:0.94.0 > artifacts/ce-intake-image-digests.json
+          # CE workers launch the node executable in a restricted environment. The
+          # container-local wrapper adds trust for this one disposable fixture CA.
+          docker exec -u 0 ace-ce-task-query sh -ec '
+            binary=$(command -v node)
+            if [ -L "$binary" ]; then binary=$(readlink -f "$binary"); fi
+            mv "$binary" "$binary.real"
+            printf "#!/bin/sh\nexport NODE_EXTRA_CA_CERTS=/ace-ce-fixture/server.pem\nexec \"%s.real\" \"\$@\"\n" "$binary" > "$binary"
+            chmod 755 "$binary"
+          '
           docker exec --detach ace-ce-task-query node /ace-ce-fixture/ce-task-query-fixture.cjs
           for i in $(seq 1 30); do
             if docker exec ace-ce-task-query node -e 'fetch("https://api.acedata.cloud/fixture-health").then(res=>process.exit(res.ok?0:1),()=>process.exit(1))'; then break; fi

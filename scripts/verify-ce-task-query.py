@@ -139,13 +139,27 @@ def test_all():
             fixture_id = f'fixture-original-{ACTION[slug]}-0001'
             checked = deepcopy(lookup)
             checked.pop('nextAction', None)
-            checked['settings']['input']['auth'] = {'type':'SECRET_TEXT','secret_text':'ce-lookup-fixture-only'}
             code = f'export const code = async () => ({json.dumps({id_field: fixture_id})});'
             derived = deepcopy(flow)
-            derived['trigger']['nextAction'] = {'type':'CODE','name':producer_name,'displayName':'Synthetic earlier task output','valid':True,
+            derived['trigger']['nextAction'] = {'type':'CODE','name':producer_name,'displayName':'Synthetic earlier task output','valid':True,'skip':False,
                 'settings':{'sourceCode':{'code':code,'packageJson':'{}'},'input':{},'errorHandlingOptions':{}},'nextAction':checked}
             runtime = import_flow(derived, f'Fixture only {slug}')
-            flow_id, version_id = runtime['id'], runtime['version']['id']
+            receipt['fixture_import_http'] = 200
+            flow_id = runtime['id']
+            connection_id = f'ce-fixture-{slug}'
+            connection_status, connection = api('/app-connections', {
+                'externalId':connection_id, 'displayName':f'Local fixture {slug}', 'projectId':project,
+                'pieceName':name, 'pieceVersion':version, 'type':'SECRET_TEXT',
+                'value':{'type':'SECRET_TEXT','secret_text':'ce-lookup-fixture-only'},
+            })
+            assert connection_status == 201 and connection['externalId'] == connection_id
+            connected = deepcopy(next(step for step in steps(runtime['version']['trigger']) if step['name'] == checked['name']))
+            connected['settings']['input']['auth'] = "{{connections['" + connection_id + "']}}"
+            update_status, updated = api(f'/flows/{flow_id}?projectId={project}', {
+                'type':'UPDATE_ACTION','request':connected,
+            })
+            assert update_status == 200
+            version_id = updated['version']['id']
             earlier = test_step(flow_id, version_id, producer_name)
             assert earlier == {id_field: fixture_id}, (slug, earlier)
             output = test_step(flow_id, version_id, checked['name'])

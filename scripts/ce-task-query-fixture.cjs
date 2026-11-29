@@ -4,6 +4,7 @@ const expected = new Set([
   'suno', 'openai', 'seedance', 'fish', 'seedream', 'happyhorse', 'nano-banana', 'acemusic', 'kling', 'veo', 'flux'
 ]);
 const token = 'ce-lookup-fixture-only';
+const defaults = new Set(['seedance','fish','kling','flux']);
 
 https.createServer({
   key: fs.readFileSync('/ace-ce-fixture/server.key'),
@@ -22,10 +23,11 @@ https.createServer({
       const request = JSON.parse(body || '{}');
       const id = `fixture-original-${service}-0001`;
       const hasFixtureAuth = req.headers.authorization === `Bearer ${token}`;
-      const allowed = req.method === 'POST' && expected.has(service) && request.action === 'retrieve' &&
+      const actionMatches = request.action === 'retrieve' || (defaults.has(service) && request.action === undefined);
+      const allowed = req.method === 'POST' && expected.has(service) && actionMatches &&
         request.id === id && hasFixtureAuth;
       fs.appendFileSync('/ace-ce-results/fixture-requests.jsonl', JSON.stringify({
-        path: req.url, method: req.method, service, action: request.action, sent_id: request.id, allowed, hasFixtureAuth
+        path: req.url, method: req.method, service, action: request.action ?? null, sent_id: request.id, allowed, hasFixtureAuth
       }) + '\n');
       if (!allowed) {
         res.writeHead(422, {'content-type':'application/json'}).end(JSON.stringify({ error:'Unexpected fixture request' }));

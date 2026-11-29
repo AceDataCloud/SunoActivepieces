@@ -46,9 +46,15 @@ def read_release(slug):
     with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as reader:
         manifest = json.load(reader.extractfile("package/package.json"))
         assert (manifest["name"], manifest["version"]) == (name, package["version"])
-        if name == ACE_MUSIC:
-            flow = json.load(reader.extractfile("package/examples/acemusic-quickstart.json"))
-            save("ace-fixture", flow)
+        examples = []
+        for member in reader.getmembers():
+            if member.isfile() and member.name.startswith("package/examples/") and member.name.endswith(".json"):
+                value = json.load(reader.extractfile(member))
+                flows = value.get("flows", []) if isinstance(value, dict) else []
+                for flow in flows:
+                    if isinstance(flow, dict) and flow.get("trigger"):
+                        examples.append({"path": member.name, "flow": flow})
+        save(f"example-{slug}", examples)
     return {
         "name": name,
         "version": package["version"],

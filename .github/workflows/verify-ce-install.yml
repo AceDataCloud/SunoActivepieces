@@ -1,18 +1,18 @@
-name: Verify Activepieces intake evidence
+name: Validate same-task query in ordinary CE
 on:
   push:
-    branches: [ci/activepieces-intake-ce-20261130]
+    branches: [ci/activepieces-same-task-20261130]
 permissions:
   contents: read
 jobs:
-  ce-intake:
+  ce-same-task:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
-      - name: Verify the eleven current public npm packages
+      - name: Fetch and hash all eleven current public packages and their flow exports
         run: python3 scripts/verify-intake-ce.py registry
-      - name: Start official Community Edition 0.94.0
+      - name: Start official CE with a disposable HTTPS fixture
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -21,20 +21,42 @@ jobs:
           path.touch(mode=0o600)
           path.write_text('AP_JWT_SECRET=' + secrets.token_hex(32) + '\nAP_ENCRYPTION_KEY=' + secrets.token_hex(16) + '\n')
           PY
-          docker run --env-file /tmp/ace-intake-ce.env --detach --name ace-intake-ce \
+          mkdir -p /tmp/ace-ce-fixture
+          cp scripts/ce-task-query-fixture.cjs /tmp/ace-ce-fixture/
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=api.acedata.cloud' \
+            -addext 'subjectAltName=DNS:api.acedata.cloud' -keyout /tmp/ace-ce-fixture/server.key \
+            -out /tmp/ace-ce-fixture/server.pem >/dev/null 2>&1
+          chmod 644 /tmp/ace-ce-fixture/server.key
+          touch artifacts/fixture-requests.jsonl
+          chmod 666 artifacts/fixture-requests.jsonl
+          docker run --env-file /tmp/ace-intake-ce.env --detach --name ace-ce-task-query \
             -p 127.0.0.1:39128:80 -e AP_DB_TYPE=PGLITE -e AP_REDIS_TYPE=MEMORY \
             -e AP_TELEMETRY_ENABLED=false -e AP_PIECES_SYNC_MODE=NONE -e AP_EXECUTION_MODE=UNSANDBOXED \
-            -e AP_FRONTEND_URL=http://127.0.0.1:39128 activepieces/activepieces:0.94.0
-      - name: Install ACE Music and import its public example
-        run: python3 scripts/verify-intake-ce.py install
+            -e AP_FRONTEND_URL=http://127.0.0.1:39128 -e NODE_EXTRA_CA_CERTS=/ace-ce-fixture/server.pem \
+            -e HTTPS_PROXY= -e HTTP_PROXY= -e ALL_PROXY= -e NO_PROXY=api.acedata.cloud,127.0.0.1,localhost \
+            --add-host api.acedata.cloud:127.0.0.1 \
+            -v /tmp/ace-ce-fixture:/ace-ce-fixture:ro \
+            -v "$PWD/artifacts/fixture-requests.jsonl:/ace-ce-results/fixture-requests.jsonl" \
+            activepieces/activepieces:0.94.0
+          docker image inspect --format '{{json .RepoDigests}}' activepieces/activepieces:0.94.0 > artifacts/ce-intake-image-digests.json
+          docker exec --detach ace-ce-task-query node /ace-ce-fixture/ce-task-query-fixture.cjs
+          for i in $(seq 1 30); do
+            if docker exec ace-ce-task-query node -e 'fetch("https://api.acedata.cloud/fixture-health").then(res=>process.exit(res.ok?0:1),()=>process.exit(1))'; then break; fi
+            sleep 1
+          done
+          docker exec ace-ce-task-query node -e 'fetch("https://api.acedata.cloud/fixture-health").then(res=>process.exit(res.ok?0:1),()=>process.exit(1))'
+      - name: Execute each published lookup step against the local fixture
+        run: python3 scripts/verify-ce-task-query.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: intake-ce-evidence
-          path: artifacts/ce-intake-*.json
+          name: ce-task-query-evidence
+          path: |
+            artifacts/ce-intake-*.json
+            artifacts/fixture-requests.jsonl
           if-no-files-found: error
-      - name: Stop the disposable instance
+      - name: Stop the disposable test
         if: always()
         run: |
-          docker rm -f ace-intake-ce || true
-          rm -f /tmp/ace-intake-ce.env
+          docker rm -f ace-ce-task-query || true
+          rm -f /tmp/ace-intake-ce.env /tmp/ace-ce-fixture/server.key /tmp/ace-ce-fixture/server.pem /tmp/ace-ce-fixture/ce-task-query-fixture.cjs

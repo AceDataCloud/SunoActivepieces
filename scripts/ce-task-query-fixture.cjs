@@ -1,0 +1,44 @@
+const fs = require('node:fs');
+const https = require('node:https');
+const expected = new Set([
+  'suno', 'openai', 'seedance', 'fish', 'seedream', 'happyhorse', 'nano-banana', 'acemusic', 'kling', 'veo', 'flux'
+]);
+const token = 'ce-lookup-fixture-only';
+
+https.createServer({
+  key: fs.readFileSync('/ace-ce-fixture/server.key'),
+  cert: fs.readFileSync('/ace-ce-fixture/server.pem')
+}, (req, res) => {
+  if (req.method === 'GET' && req.url === '/fixture-health') {
+    res.writeHead(200).end('fixture');
+    return;
+  }
+  let body = '';
+  req.setEncoding('utf8');
+  req.on('data', chunk => { body += chunk; });
+  req.on('end', () => {
+    try {
+      const service = req.url.match(/^\/([a-z-]+)\/tasks$/)?.[1];
+      const request = JSON.parse(body || '{}');
+      const id = `fixture-original-${service}-0001`;
+      const hasFixtureAuth = req.headers.authorization === `Bearer ${token}`;
+      const allowed = req.method === 'POST' && expected.has(service) && request.action === 'retrieve' &&
+        request.id === id && hasFixtureAuth;
+      fs.appendFileSync('/ace-ce-results/fixture-requests.jsonl', JSON.stringify({
+        path: req.url, method: req.method, service, action: request.action, sent_id: request.id, allowed, hasFixtureAuth
+      }) + '\n');
+      if (!allowed) {
+        res.writeHead(422, {'content-type':'application/json'}).end(JSON.stringify({ error:'Unexpected fixture request' }));
+        return;
+      }
+      const media = [{ id, status:'succeeded', state:'succeeded', url:`https://fixture.invalid/${service}/result`,
+        video_url:`https://fixture.invalid/${service}/result.mp4`, audio_url:`https://fixture.invalid/${service}/result.mp3`,
+        image_url:`https://fixture.invalid/${service}/result.png` }];
+      const result = { id, task_id:id, status:'succeeded', state:'succeeded', success:true,
+        finished_at:'2026-11-29T00:00:00Z', data:media, response:{ id,task_id:id,status:'succeeded',success:true,data:media } };
+      res.writeHead(200, {'content-type':'application/json'}).end(JSON.stringify(result));
+    } catch (error) {
+      res.writeHead(400, {'content-type':'application/json'}).end(JSON.stringify({ error:'Malformed fixture request' }));
+    }
+  });
+}).listen(443, '127.0.0.1');

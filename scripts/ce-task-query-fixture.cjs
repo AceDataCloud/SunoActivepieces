@@ -46,8 +46,10 @@ https.createServer({
       const media = [{ id, status:'succeeded', state:'succeeded', url:`https://fixture.invalid/${service}/result`,
         video_url:`https://fixture.invalid/${service}/result.mp4`, audio_url:`https://fixture.invalid/${service}/result.mp3`,
         image_url:`https://fixture.invalid/${service}/result.png` }];
+      const response = service === 'wan' ? { task_id:id, success:true, video_url:media[0].video_url } :
+        { id,task_id:id,status:'succeeded',success:true,data:media };
       const result = { id, task_id:id, status:'succeeded', state:'succeeded', success:true,
-        finished_at:'2026-11-29T00:00:00Z', data:media, response:{ id,task_id:id,status:'succeeded',success:true,data:media } };
+        finished_at:'2026-11-29T00:00:00Z', data:media, response };
       res.writeHead(200, {'content-type':'application/json'}).end(JSON.stringify(result));
     } catch (error) {
       res.writeHead(400, {'content-type':'application/json'}).end(JSON.stringify({ error:'Malformed fixture request' }));

@@ -16,11 +16,7 @@ INTAKE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(INTAKE)
 OUT = INTAKE.OUT
 
-ACTION = {
-    'suno': 'suno', 'gpt-image': 'openai', 'seedance': 'seedance', 'fish-audio': 'fish',
-    'seedream': 'seedream', 'happyhorse': 'happyhorse', 'nano-banana': 'nano-banana',
-    'acemusic': 'acemusic', 'kling': 'kling', 'veo': 'veo', 'flux': 'flux',
-}
+ACTION = {'veo': 'veo', 'wan': 'wan', 'google-search': 'google-search'}
 QUERY_NAMES = {
     'get_task', 'retrieve', 'retrieve_task',
     'seedream_task_retrieve', 'happyhorse_task_retrieve', 'nano_banana_task_retrieve',
@@ -104,6 +100,22 @@ def test_all():
             time.sleep(0.5)
         raise AssertionError(f'Timeout waiting for {step_name}')
 
+    def connect(slug, name, version, flow_id, step):
+        connection_id = f'ce-fixture-{slug}'
+        connection_status, connection = api('/app-connections', {
+            'externalId':connection_id, 'displayName':f'Local fixture {slug}', 'projectId':project,
+            'pieceName':name, 'pieceVersion':version, 'type':'SECRET_TEXT',
+            'value':{'type':'SECRET_TEXT','secret_text':'ce-lookup-fixture-only'},
+        })
+        assert connection_status == 201 and connection['externalId'] == connection_id
+        connected = deepcopy(step)
+        connected['settings']['input']['auth'] = "{{connections['" + connection_id + "']}}"
+        status, updated = api(f'/flows/{flow_id}?projectId={project}', {
+            'type':'UPDATE_ACTION','request':connected,
+        })
+        assert status == 200
+        return updated
+
     assert install('@activepieces/piece-manual-trigger', '0.0.8')[0] == 201
     releases = json.loads((OUT / 'ce-intake-registry.json').read_text())
     receipts = []
@@ -115,6 +127,21 @@ def test_all():
             status, metadata = install(name, version)
             assert status == 201 and (name, version) == (metadata['name'], metadata['version'])
             receipt.update(install_http=status, actions=list(metadata['actions']))
+            if slug == 'google-search':
+                example, = json.loads((OUT / 'ce-intake-example-google-search.json').read_text())
+                original = import_flow(example['flow'], 'Published Google Search example')
+                search, = steps(original['version']['trigger'])
+                settings = search['settings']
+                assert (settings['pieceName'], settings['pieceVersion'], settings['actionName']) == (name, version, 'search_google')
+                assert settings['actionName'] in metadata['actions'] and settings['input']['auth'] == ''
+                updated = connect(slug, name, version, original['id'], search)
+                output = test_step(original['id'], updated['version']['id'], search['name'])
+                assert output == {'organic':[{'title':'Fixture Activepieces result','link':'https://fixture.invalid/google-search/result'}]}
+                receipt.update(example=example['path'], import_http=200, action='search_google', search_result_preserved=True)
+                receipts.append(receipt)
+                INTAKE.save('task-receipts', receipts)
+                print(json.dumps(receipt), flush=True)
+                continue
             example = find_example(slug, name)
             flow = example['flow']
             original = import_flow(flow, f'Published example {slug}')
@@ -145,19 +172,8 @@ def test_all():
             runtime = import_flow(derived, f'Fixture only {slug}')
             receipt['fixture_import_http'] = 200
             flow_id = runtime['id']
-            connection_id = f'ce-fixture-{slug}'
-            connection_status, connection = api('/app-connections', {
-                'externalId':connection_id, 'displayName':f'Local fixture {slug}', 'projectId':project,
-                'pieceName':name, 'pieceVersion':version, 'type':'SECRET_TEXT',
-                'value':{'type':'SECRET_TEXT','secret_text':'ce-lookup-fixture-only'},
-            })
-            assert connection_status == 201 and connection['externalId'] == connection_id
-            connected = deepcopy(next(step for step in steps(runtime['version']['trigger']) if step['name'] == checked['name']))
-            connected['settings']['input']['auth'] = "{{connections['" + connection_id + "']}}"
-            update_status, updated = api(f'/flows/{flow_id}?projectId={project}', {
-                'type':'UPDATE_ACTION','request':connected,
-            })
-            assert update_status == 200
+            step = next(step for step in steps(runtime['version']['trigger']) if step['name'] == checked['name'])
+            updated = connect(slug, name, version, flow_id, step)
             version_id = updated['version']['id']
             earlier = test_step(flow_id, version_id, producer_name)
             assert earlier == {id_field: fixture_id}, (slug, earlier)
@@ -180,14 +196,14 @@ def test_all():
         receipts.append(receipt)
         INTAKE.save('task-receipts', receipts)
         print(json.dumps(receipt), flush=True)
-    incomplete = [row['package'] for row in receipts if not row.get('same_task_query')]
-    if incomplete != ['@acedatacloud/piece-veo']:
-        raise SystemExit(f'Expected the known Veo schema failure only. Observed: {incomplete}')
+    incomplete = [
+        row['package'] for row in receipts
+        if not (row.get('same_task_query') or row.get('search_result_preserved'))
+    ]
+    assert not incomplete, incomplete
     seen = [json.loads(line) for line in (OUT / 'fixture-requests.jsonl').read_text().splitlines()]
-    rejected = [item for item in seen if not item['allowed']]
-    assert rejected and all(item['service'] == 'veo' and item['action'] is None
-                            and item['sent_id'] == 'fixture-original-veo-0001' and item['hasFixtureAuth']
-                            for item in rejected), rejected
+    assert len(seen) == 3 and {item['service'] for item in seen} == set(ACTION.values()), seen
+    assert all(item['allowed'] and item['hasFixtureAuth'] for item in seen), seen
 
 
 if __name__ == '__main__':

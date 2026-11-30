@@ -16,8 +16,9 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 PIECES = (
-    "suno", "gpt-image", "seedance", "fish-audio", "seedream", "happyhorse",
-    "nano-banana", "acemusic", "kling", "veo", "flux",
+    ("veo", "0.1.1"),
+    ("google-search", "0.1.0"),
+    ("wan", "0.1.0"),
 )
 ACE_MUSIC = "@acedatacloud/piece-acemusic"
 OUT = Path("artifacts")
@@ -33,11 +34,12 @@ def fetch(url, timeout=30):
         return response.read()
 
 
-def read_release(slug):
+def read_release(piece):
+    slug, version = piece
     name = f"@acedatacloud/piece-{slug}"
-    url = f"https://registry.npmjs.org/{quote(name, safe='')}/latest"
+    url = f"https://registry.npmjs.org/{quote(name, safe='')}/{version}"
     package = json.loads(fetch(url))
-    assert package["name"] == name
+    assert (package["name"], package["version"]) == (name, version)
     assert package["repository"]["url"].startswith("git+https://github.com/AceDataCloud/")
     dist = package["dist"]
     archive = fetch(dist["tarball"])
@@ -61,6 +63,9 @@ def read_release(slug):
         "repository": package["repository"]["url"],
         "tarball": dist["tarball"],
         "integrity": integrity,
+        "sha256": hashlib.sha256(archive).hexdigest(),
+        "bytes": len(archive),
+        "gitHead": package.get("gitHead"),
         "attestation": dist.get("attestations", {}).get("url"),
     }
 

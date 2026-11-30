@@ -1,7 +1,7 @@
-name: Validate same-task query in ordinary CE
+name: Verify three public Pieces in ordinary CE
 on:
   push:
-    branches: [ci/activepieces-same-task-20261130]
+    branches: [ci/activepieces-three-public-ce-20261130]
 permissions:
   contents: read
 jobs:
@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch and hash all eleven current public packages and their flow exports
+      - name: Download three exact public npm archives anonymously and compare SHA-512
         run: python3 scripts/verify-intake-ce.py registry
       - name: Start official CE with a disposable HTTPS fixture
         run: |
@@ -54,7 +54,7 @@ jobs:
             sleep 1
           done
           docker exec ace-ce-task-query node -e 'fetch("https://api.acedata.cloud/fixture-health").then(res=>process.exit(res.ok?0:1),()=>process.exit(1))'
-      - name: Execute each published lookup step against the local fixture
+      - name: Run two published task queries and the search example against the local fixture
         run: python3 scripts/verify-ce-task-query.py
       - name: Record bounded CE failure diagnostics
         if: failure()

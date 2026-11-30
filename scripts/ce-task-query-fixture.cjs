@@ -1,10 +1,7 @@
 const fs = require('node:fs');
 const https = require('node:https');
-const expected = new Set([
-  'suno', 'openai', 'seedance', 'fish', 'seedream', 'happyhorse', 'nano-banana', 'acemusic', 'kling', 'veo', 'flux'
-]);
+const expected = new Set(['veo', 'wan']);
 const token = 'ce-lookup-fixture-only';
-const defaults = new Set(['seedance','fish','kling','flux']);
 
 https.createServer({
   key: fs.readFileSync('/ace-ce-fixture/server.key'),
@@ -23,7 +20,20 @@ https.createServer({
       const request = JSON.parse(body || '{}');
       const id = `fixture-original-${service}-0001`;
       const hasFixtureAuth = req.headers.authorization === `Bearer ${token}`;
-      const actionMatches = request.action === 'retrieve' || (defaults.has(service) && request.action === undefined);
+      if (req.url === '/serp/google') {
+        const allowed = req.method === 'POST' && hasFixtureAuth &&
+          request.query === 'Activepieces documentation' && request.type === 'search' &&
+          request.number === 3 && request.page === 1;
+        fs.appendFileSync('/ace-ce-results/fixture-requests.jsonl', JSON.stringify({
+          path: req.url, method: req.method, service:'google-search', allowed, hasFixtureAuth
+        }) + '\n');
+        res.writeHead(allowed ? 200 : 422, {'content-type':'application/json'}).end(JSON.stringify({
+          ...(allowed ? {organic:[{title:'Fixture Activepieces result',link:'https://fixture.invalid/google-search/result'}]} :
+            {error:'Unexpected fixture request'}),
+        }));
+        return;
+      }
+      const actionMatches = request.action === 'retrieve';
       const allowed = req.method === 'POST' && expected.has(service) && actionMatches &&
         request.id === id && hasFixtureAuth;
       fs.appendFileSync('/ace-ce-results/fixture-requests.jsonl', JSON.stringify({

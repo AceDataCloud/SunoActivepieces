@@ -31,13 +31,13 @@
               "auth": "",
               "model": "chirp-v6",
               "prompt": "A short gentle instrumental piano melody for a sunrise, no vocals.",
-              "duration": "10",
+              "duration": 10,
               "instrumental": true
             },
             "pieceName": "@acedatacloud/piece-suno",
             "actionName": "generate_audio",
             "sampleData": {},
-            "pieceVersion": "0.1.6",
+            "pieceVersion": "0.1.7",
             "propertySettings": {
               "model": {
                 "type": "MANUAL"
@@ -74,7 +74,7 @@
               "pieceName": "@acedatacloud/piece-suno",
               "actionName": "get_task",
               "sampleData": {},
-              "pieceVersion": "0.1.6",
+              "pieceVersion": "0.1.7",
               "propertySettings": {
                 "taskId": {
                   "type": "MANUAL"

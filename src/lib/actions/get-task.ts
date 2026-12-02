@@ -11,7 +11,7 @@ export const getTask = createAction({
   props: {
     taskId: Property.ShortText({
       displayName: 'Task ID',
-      description: 'Map the task_id output from Create Suno audio task. Query this same ID until it succeeds or fails.',
+      description: 'Map the task_id output from a creation, extension or join action. Query this same ID until it succeeds or fails.',
       required: true,
     }),
   },

@@ -1,0 +1,554 @@
+{
+  "logoSha256": "d2ccb1c0039519a68913ad447114f8f9ecca161ffc2105cd61c414e06f8747d9",
+  "cases": [
+    {
+      "name": "submit_once",
+      "action": "generate_custom_audio",
+      "input": {
+        "model": "chirp-v6",
+        "instrumental": false,
+        "lyric": "[Verse]\nMorning light",
+        "style": "gentle folk",
+        "title": "Sunrise",
+        "duration": 60
+      },
+      "route": "/suno/audios",
+      "request": {
+        "action": "generate",
+        "custom": true,
+        "model": "chirp-v6",
+        "instrumental": false,
+        "lyric": "[Verse]\nMorning light",
+        "style": "gentle folk",
+        "title": "Sunrise",
+        "duration": 60,
+        "async": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "c823e997-ace8-422a-a59a-7480aace2d56"
+        }
+      },
+      "expected": {
+        "task_id": "c823e997-ace8-422a-a59a-7480aace2d56",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "pending_original",
+      "action": "get_task",
+      "input": {
+        "taskId": "c823e997-ace8-422a-a59a-7480aace2d56"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "c823e997-ace8-422a-a59a-7480aace2d56"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "c823e997-ace8-422a-a59a-7480aace2d56",
+          "trace_id": "fixture-original-trace",
+          "finished_at": null,
+          "response": {
+            "success": true,
+            "task_id": "c823e997-ace8-422a-a59a-7480aace2d56",
+            "data": [
+              {
+                "id": "original-clip",
+                "state": "running",
+                "audio_url": "https://example.test/preview.mp3"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "task_id": "c823e997-ace8-422a-a59a-7480aace2d56",
+        "status": "pending",
+        "success": false,
+        "trace_id": "fixture-original-trace",
+        "media_urls": [],
+        "result": {
+          "success": true,
+          "task_id": "c823e997-ace8-422a-a59a-7480aace2d56",
+          "data": [
+            {
+              "id": "original-clip",
+              "state": "running"
+            }
+          ]
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "succeeded_original",
+      "action": "get_task",
+      "input": {
+        "taskId": "c823e997-ace8-422a-a59a-7480aace2d56"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "c823e997-ace8-422a-a59a-7480aace2d56"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "c823e997-ace8-422a-a59a-7480aace2d56",
+          "trace_id": "fixture-original-trace",
+          "finished_at": 1700000000,
+          "response": {
+            "success": true,
+            "task_id": "c823e997-ace8-422a-a59a-7480aace2d56",
+            "data": [
+              {
+                "id": "original-clip",
+                "state": "succeeded",
+                "audio_url": "https://example.test/final.mp3"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "task_id": "c823e997-ace8-422a-a59a-7480aace2d56",
+        "status": "succeeded",
+        "success": true,
+        "trace_id": "fixture-original-trace",
+        "media_urls": [
+          "https://example.test/final.mp3"
+        ],
+        "result": {
+          "success": true,
+          "task_id": "c823e997-ace8-422a-a59a-7480aace2d56",
+          "data": [
+            {
+              "id": "original-clip",
+              "state": "succeeded",
+              "audio_url": "https://example.test/final.mp3"
+            }
+          ]
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "custom_lyric_prompt",
+      "action": "generate_custom_audio",
+      "input": {
+        "model": "chirp-v6",
+        "instrumental": false,
+        "lyricPrompt": "Lyrics about spring",
+        "style": "folk"
+      },
+      "route": "/suno/audios",
+      "request": {
+        "action": "generate",
+        "custom": true,
+        "model": "chirp-v6",
+        "instrumental": false,
+        "lyric_prompt": "Lyrics about spring",
+        "style": "folk",
+        "async": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "lyrics-task"
+        }
+      },
+      "expected": {
+        "task_id": "lyrics-task",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "custom_instrumental",
+      "action": "generate_custom_audio",
+      "input": {
+        "model": "chirp-v6-mini",
+        "instrumental": true,
+        "style": "ambient"
+      },
+      "route": "/suno/audios",
+      "request": {
+        "action": "generate",
+        "custom": true,
+        "model": "chirp-v6-mini",
+        "instrumental": true,
+        "style": "ambient",
+        "async": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "instrumental-task"
+        }
+      },
+      "expected": {
+        "task_id": "instrumental-task",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "custom_missing_lyrics",
+      "action": "generate_custom_audio",
+      "input": {
+        "model": "chirp-v6",
+        "instrumental": false
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "requires lyrics"
+    },
+    {
+      "name": "custom_bad_duration",
+      "action": "generate_custom_audio",
+      "input": {
+        "model": "chirp-v6",
+        "instrumental": false,
+        "lyric": "A verse",
+        "duration": 9
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "whole number"
+    },
+    {
+      "name": "extend_simple",
+      "action": "extend_audio",
+      "input": {
+        "audioId": "original-clip",
+        "continueAt": 12.5,
+        "model": "chirp-v6",
+        "instrumental": false,
+        "custom": false,
+        "prompt": "A brighter chorus"
+      },
+      "route": "/suno/audios",
+      "request": {
+        "action": "extend",
+        "audio_id": "original-clip",
+        "continue_at": 12.5,
+        "model": "chirp-v6",
+        "instrumental": false,
+        "custom": false,
+        "prompt": "A brighter chorus",
+        "async": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "extend-task"
+        }
+      },
+      "expected": {
+        "task_id": "extend-task",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "extend_custom",
+      "action": "extend_audio",
+      "input": {
+        "audioId": "original-clip",
+        "continueAt": 30,
+        "model": "chirp-v6",
+        "instrumental": false,
+        "custom": true,
+        "lyric": "New verse",
+        "style": "jazz"
+      },
+      "route": "/suno/audios",
+      "request": {
+        "action": "extend",
+        "audio_id": "original-clip",
+        "continue_at": 30,
+        "model": "chirp-v6",
+        "instrumental": false,
+        "custom": true,
+        "lyric": "New verse",
+        "style": "jazz",
+        "async": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "custom-extend-task"
+        }
+      },
+      "expected": {
+        "task_id": "custom-extend-task",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "extend_no_audio",
+      "action": "extend_audio",
+      "input": {
+        "audioId": " ",
+        "continueAt": 5,
+        "model": "chirp-v6",
+        "prompt": "x"
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "audio ID is required"
+    },
+    {
+      "name": "extend_bad_time",
+      "action": "extend_audio",
+      "input": {
+        "audioId": "clip",
+        "continueAt": 0,
+        "model": "chirp-v6",
+        "prompt": "x"
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "greater than zero"
+    },
+    {
+      "name": "join_clip",
+      "action": "concat_audio",
+      "input": {
+        "audioId": "finished-extend-clip"
+      },
+      "route": "/suno/audios",
+      "request": {
+        "action": "concat",
+        "audio_id": "finished-extend-clip",
+        "async": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "join-task"
+        }
+      },
+      "expected": {
+        "task_id": "join-task",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "join_no_audio",
+      "action": "concat_audio",
+      "input": {
+        "audioId": " "
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "audio ID is required"
+    },
+    {
+      "name": "task_not_found",
+      "action": "get_task",
+      "input": {
+        "taskId": "missing-task"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "missing-task"
+      },
+      "response": {
+        "status": 200,
+        "body": {}
+      },
+      "expected": null,
+      "error": "Task not found"
+    },
+    {
+      "name": "wrong_task",
+      "action": "get_task",
+      "input": {
+        "taskId": "requested-task"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "requested-task"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "different-task",
+          "finished_at": null
+        }
+      },
+      "expected": null,
+      "error": "requested original task"
+    },
+    {
+      "name": "finished_no_audio",
+      "action": "get_task",
+      "input": {
+        "taskId": "empty-task"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "empty-task"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "empty-task",
+          "finished_at": 1700000000,
+          "response": {
+            "success": true,
+            "task_id": "empty-task",
+            "data": []
+          }
+        }
+      },
+      "expected": null,
+      "error": "no final audio"
+    },
+    {
+      "name": "failed_original",
+      "action": "get_task",
+      "input": {
+        "taskId": "failed-task"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "failed-task"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "failed-task",
+          "finished_at": 1700000000,
+          "response": {
+            "success": false,
+            "task_id": "failed-task",
+            "error": {
+              "message": "fixture-private"
+            },
+            "data": [
+              {
+                "audio_url": "https://example.test/preview.mp3"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "task_id": "failed-task",
+        "status": "failed",
+        "success": false,
+        "trace_id": "",
+        "media_urls": [],
+        "result": {
+          "success": false,
+          "task_id": "failed-task",
+          "error": "Task failed; inspect its task or trace ID.",
+          "data": [
+            {}
+          ]
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "simple_generation",
+      "action": "generate_audio",
+      "input": {
+        "model": "chirp-v6",
+        "instrumental": true,
+        "prompt": "calm piano",
+        "duration": 10
+      },
+      "route": "/suno/audios",
+      "request": {
+        "action": "generate",
+        "model": "chirp-v6",
+        "instrumental": true,
+        "prompt": "calm piano",
+        "duration": 10,
+        "async": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "simple-task"
+        }
+      },
+      "expected": {
+        "task_id": "simple-task",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "missing_submission_id",
+      "action": "concat_audio",
+      "input": {
+        "audioId": "missing-id-clip"
+      },
+      "route": "/suno/audios",
+      "request": {
+        "action": "concat",
+        "audio_id": "missing-id-clip",
+        "async": true
+      },
+      "response": {
+        "status": 200,
+        "body": {}
+      },
+      "expected": null,
+      "error": "request history"
+    },
+    {
+      "name": "rate_limited_no_retry",
+      "action": "concat_audio",
+      "input": {
+        "audioId": "rate-limited-clip"
+      },
+      "route": "/suno/audios",
+      "request": {
+        "action": "concat",
+        "audio_id": "rate-limited-clip",
+        "async": true
+      },
+      "response": {
+        "status": 429,
+        "body": {
+          "error": "fixture-private"
+        }
+      },
+      "expected": null,
+      "error": "429"
+    }
+  ]
+}

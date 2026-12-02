@@ -1,16 +1,16 @@
 # Suno for Activepieces
 
-Create Suno music and retrieve the **same task** through Ace Data Cloud. The Piece has two actions: **Create Suno audio task** and **Get Suno task**. A successful submission returns a task ID; it does not mean the audio is ready.
+Create Suno music, extend it and join the clips through Ace Data Cloud. The Piece has five actions: **Create Suno audio task**, **Create custom Suno audio task**, **Extend Suno audio**, **Join Suno audio clips** and **Get Suno task**. A successful submission returns a task ID; it does not mean the audio is ready.
 
-**Distribution:** [`@acedatacloud/piece-suno`](https://www.npmjs.com/package/@acedatacloud/piece-suno) is a public npm package with provenance. This source targets version `0.1.6`; see npm for the published version. It is not listed in the shared Activepieces catalog. Activepieces currently permits external authors to publish Pieces as their own packages while unsolicited monorepo pull requests are paused. [中文指南](README.zh-CN.md)
+**Distribution:** [`@acedatacloud/piece-suno`](https://www.npmjs.com/package/@acedatacloud/piece-suno) is a public npm package with provenance. This source targets version `0.1.7`; see npm for the published version. It is not listed in the shared Activepieces catalog. Activepieces currently permits external authors to publish Pieces as their own packages while unsolicited monorepo pull requests are paused. [中文指南](README.zh-CN.md)
 
 ## 1. Install the Piece
 
-In Activepieces 0.92.2, open **Platform Admin → Catalogue → Pieces → Install Piece**. Select **NPM Registry**, enter `@acedatacloud/piece-suno` and the published version (this release targets `0.1.6`), then choose **Install**. On the Community Edition instance tested for this guide, **Packed Archive (.tgz)** was disabled in the UI.
+In Activepieces 0.92.2, open **Platform Admin → Catalogue → Pieces → Install Piece**. Select **NPM Registry**, enter `@acedatacloud/piece-suno` and the published version (this release targets `0.1.7`), then choose **Install**. On the Community Edition instance tested for this guide, **Packed Archive (.tgz)** was disabled in the UI.
 
-After installation, open a flow and search for **Suno** when adding an action. Check the Piece name, Suno icon and the two actions before configuring credentials. A package in a repository or on npm is not automatically listed for every Activepieces user; the administrator must install it in the target instance.
+After installation, open a flow and search for **Suno** when adding an action. Check the Piece name, Suno icon and five actions before configuring credentials. A package in a repository or on npm is not automatically listed for every Activepieces user; the administrator must install it in the target instance.
 
-These historical screenshots show version 0.1.0 and its former Ace logo in an isolated Activepieces CE 0.92.2 instance. The current package uses the Suno icon. They show instance installation, not a shared catalog listing:
+These historical screenshots show version 0.1.0, two actions and its former Ace logo in an isolated Activepieces CE 0.92.2 instance. The current package uses the Suno icon. They show instance installation, not a shared catalog listing:
 
 ![Installed Suno Piece in the instance administrator catalog](https://raw.githubusercontent.com/AceDataCloud/SunoActivepieces/main/docs/screenshots/01-installed-catalog.jpg)
 ![Suno actions in the flow search](https://raw.githubusercontent.com/AceDataCloud/SunoActivepieces/main/docs/screenshots/02-action-search.jpg)
@@ -61,7 +61,7 @@ The request shape below is a credential-free reference for the two actions. It i
 curl -X POST https://api.acedata.cloud/suno/audios \
   -H "Authorization: Bearer $ACEDATACLOUD_API_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"action":"generate","model":"chirp-v6","prompt":"A short gentle instrumental piano melody for a sunrise, no vocals.","instrumental":true,"duration":10,"callback_url":"https://api.acedata.cloud/health"}'
+  -d '{"action":"generate","model":"chirp-v6","prompt":"A short gentle instrumental piano melody for a sunrise, no vocals.","instrumental":true,"duration":10,"async":true}'
 ```
 
 Copy the returned `task_id` and query it without submitting another generation:
@@ -73,7 +73,20 @@ curl -X POST https://api.acedata.cloud/suno/tasks \
   -d '{"action":"retrieve","id":"<the same task_id>"}'
 ```
 
-## 4. Check cost and troubleshoot
+## 4. Custom music, extension and joining
+
+1. Select **Create custom Suno audio task**. Enter exact **Lyrics** or a **Lyric prompt** for vocal music, plus optional **Music style** and **Title**. If both lyrics and lyric prompt are entered, the exact lyrics take precedence. For instrumental music, turn **Instrumental only** on and leave both lyric fields empty. The optional target duration is 10–360 whole seconds and may not be achieved. The catalog recommends the three v6 models for new integrations; older model choices are marked legacy and may have different limits and prices.
+2. Query the returned task ID using **Get Suno task**. Only after it succeeds, choose the original song's `result.data[].id`: this is the **audio ID**, not `task_id`.
+3. Use **Extend Suno audio** with that audio ID and a positive **Continue at** time in seconds. In simple mode enter a music description; for custom lyrics and style, enable **Custom lyrics and style** and fill the same fields as above. These instructions affect the new segment. The extension submission has its own task ID; query it until complete.
+4. An extension result is a continuation clip, not the full original song. To join it, copy the finished extension's `result.data[].id` into **Join Suno audio clips**, submit once, and query that new task ID to get the complete song.
+
+Import any of these credential-free two-step examples: [custom creation](https://raw.githubusercontent.com/AceDataCloud/SunoActivepieces/main/examples/suno-custom-quickstart.json), [extension](https://raw.githubusercontent.com/AceDataCloud/SunoActivepieces/main/examples/suno-extend-quickstart.json), and [join](https://raw.githubusercontent.com/AceDataCloud/SunoActivepieces/main/examples/suno-concat-quickstart.json). Replace the `<...audio-id>` placeholder with a real finished clip ID and configure your own connection. Run each stage only after the previous task has finished. The examples deliberately do not automatically resubmit a creation or chain a still-pending clip into a paid operation.
+
+Each creation, extension and join is a separate request that may incur a charge. Disable flow-level automatic retries on all three. If a submission times out or returns no task ID, inspect request history before trying again. A missing task, mismatched returned task ID, or finished response without final audio raises an error instead of being presented as success. Pending previews are withheld from `result` and `media_urls`.
+
+This Piece does not yet expose the full Suno API, such as audio upload, cover, stems, or the separate lyrics API.
+
+## 5. Check cost and troubleshoot
 
 Confirm the **one** creation request, task ID and Credits deduction in [Ace Data Cloud request history and billing](https://platform.acedata.cloud/console/usages?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen). Task queries do not create another song. Current prices and entitlements may change; read them in the console before each paid generation.
 

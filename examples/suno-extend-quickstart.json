@@ -39,7 +39,7 @@
             "pieceName": "@acedatacloud/piece-suno",
             "actionName": "extend_audio",
             "sampleData": {},
-            "pieceVersion": "0.1.7",
+            "pieceVersion": "0.1.8",
             "propertySettings": {
               "audioId": {
                 "type": "MANUAL"
@@ -82,7 +82,7 @@
               "pieceName": "@acedatacloud/piece-suno",
               "actionName": "get_task",
               "sampleData": {},
-              "pieceVersion": "0.1.7",
+              "pieceVersion": "0.1.8",
               "propertySettings": {
                 "taskId": {
                   "type": "MANUAL"

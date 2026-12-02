@@ -1,4 +1,3 @@
-import { HttpMethod } from '@activepieces/pieces-common';
 import { httpClient } from '../secure-http';
 
 async function postSuno({
@@ -11,7 +10,7 @@ async function postSuno({
   body: Record<string, unknown>;
 }): Promise<unknown> {
   const response = await httpClient.sendRequest<unknown>({
-    method: HttpMethod.POST,
+    method: 'POST',
     url: `https://api.acedata.cloud${path}`,
     headers: {
       Authorization: `Bearer ${token}`,

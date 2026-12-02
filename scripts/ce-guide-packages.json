@@ -1,0 +1,52 @@
+[
+  {
+    "name": "@acedatacloud/piece-suno",
+    "version": "0.1.6",
+    "logoUrl": "https://cdn.acedata.cloud/l3ffw7.jpg"
+  },
+  {
+    "name": "@acedatacloud/piece-gpt-image",
+    "version": "0.1.7",
+    "logoUrl": "https://raw.githubusercontent.com/AceDataCloud/GPTImageDify/6916f7f1ee7fdb9531abf1c3ef1c57a34061eaf7/_assets/icon.png"
+  },
+  {
+    "name": "@acedatacloud/piece-seedance",
+    "version": "0.1.5",
+    "logoUrl": "https://cdn.acedata.cloud/9q90dl.png"
+  },
+  {
+    "name": "@acedatacloud/piece-happyhorse",
+    "version": "0.1.4",
+    "logoUrl": "https://cdn.acedata.cloud/2841e8c719.png"
+  },
+  {
+    "name": "@acedatacloud/piece-veo",
+    "version": "0.1.2",
+    "logoUrl": "https://cdn.acedata.cloud/8nxyy9.jpg"
+  },
+  {
+    "name": "@acedatacloud/piece-nano-banana",
+    "version": "0.1.4",
+    "logoUrl": "https://cdn.acedata.cloud/859plc.jpg"
+  },
+  {
+    "name": "@acedatacloud/piece-seedream",
+    "version": "0.1.5",
+    "logoUrl": "https://cdn.acedata.cloud/9egrbn.png"
+  },
+  {
+    "name": "@acedatacloud/piece-kling",
+    "version": "0.1.1",
+    "logoUrl": "https://cdn.acedata.cloud/qpbbbb.jpg"
+  },
+  {
+    "name": "@acedatacloud/piece-flux",
+    "version": "0.1.1",
+    "logoUrl": "https://cdn.acedata.cloud/ogm2oa.png"
+  },
+  {
+    "name": "@acedatacloud/piece-fish-audio",
+    "version": "0.1.5",
+    "logoUrl": "https://raw.githubusercontent.com/AceDataCloud/FishAudioDify/4d11caa5b9a03d10758a219b6ab61826f5699722/_assets/icon.png"
+  }
+]

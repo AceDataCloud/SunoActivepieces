@@ -23,19 +23,48 @@ async function postSuno({
   return response.body;
 }
 
+async function submitAudio(token: string, body: Record<string, unknown>) {
+  const response = await sunoClient.postSuno({ token, path: '/suno/audios', body });
+  if (record(response).success === false) {
+    throw new Error('The task was not accepted. Inspect request history before submitting again.');
+  }
+  const taskId = taskIdFromSubmission(response);
+  if (!taskId) {
+    throw new Error('No task ID was returned. Inspect request history before submitting again.');
+  }
+  return { task_id: taskId, status: 'pending', success: false };
+}
+
 function normalizeTask({ body, taskId }: { body: unknown; taskId: string }): TaskResult {
   const envelope = record(body);
+  if (Object.keys(envelope).length === 0) {
+    throw new Error('Task not found. Check the original task ID and its retention window.');
+  }
   const payload = parsePayload('response' in envelope ? envelope.response : body);
   const values = record(payload);
+  const returnedId = stringValue(envelope.id);
+  const resultId = stringValue(values.task_id);
+  if ((returnedId && !sameTaskId(returnedId, taskId)) || (resultId && !sameTaskId(resultId, taskId))) {
+    throw new Error('The response did not match the requested original task.');
+  }
+  const envelopeTrace = stringValue(envelope.trace_id);
+  const resultTrace = stringValue(values.trace_id);
+  if (envelopeTrace && resultTrace && envelopeTrace !== resultTrace) {
+    throw new Error('The response did not match the original task trace.');
+  }
   const states = collectStates(payload);
-  const failed = states.some((state) => FAILED_STATES.has(state)) || hasFailure(payload);
-  const unfinished = 'finished_at' in envelope && envelope.finished_at === null;
+  const failed = states.some((state) => FAILED_STATES.has(state)) || hasFailure(payload) || Boolean(envelope.error);
+  const taskRecord = 'id' in envelope || 'response' in envelope || 'created_at' in envelope || 'finished_at' in envelope;
+  const hasFinish = envelope.finished_at !== undefined && envelope.finished_at !== null && envelope.finished_at !== '';
+  const unfinished = taskRecord && !hasFinish;
+  const hasAudio = collectAudioUrls(payload).length > 0;
+  const completeStates = states.length === 0 || states.every((state) => COMPLETE_STATES.has(state));
   const finished =
-    !unfinished &&
-    !failed &&
-    ((states.length > 0 && states.every((state) => COMPLETE_STATES.has(state))) ||
-      Boolean(envelope.finished_at && hasContent(payload)));
-  const traceId = stringValue(values.trace_id) || stringValue(envelope.trace_id);
+    !unfinished && !failed && hasAudio && completeStates && (hasFinish || states.length > 0);
+  if (!unfinished && !failed && completeStates && !hasAudio && (hasFinish || states.length > 0)) {
+    throw new Error('The finished task has no final audio. Inspect the original task and trace.');
+  }
+  const traceId = resultTrace || envelopeTrace;
 
   return {
     task_id: taskId,
@@ -43,7 +72,7 @@ function normalizeTask({ body, taskId }: { body: unknown; taskId: string }): Tas
     success: finished,
     trace_id: traceId,
     media_urls: finished ? collectMediaUrls(payload) : [],
-    result: sanitize(payload),
+    result: sanitize(payload, !finished),
   };
 }
 
@@ -72,6 +101,11 @@ function record(value: unknown): Record<string, unknown> {
 
 function stringValue(value: unknown): string {
   return typeof value === 'string' ? value : '';
+}
+
+function sameTaskId(a: string, b: string): boolean {
+  const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+  return uuid.test(a) && uuid.test(b) ? a.toLowerCase() === b.toLowerCase() : a === b;
 }
 
 function collectStates(value: unknown): string[] {
@@ -121,13 +155,20 @@ function collectMediaUrls(value: unknown): string[] {
   return [...new Set(urls)];
 }
 
-function hasContent(value: unknown): boolean {
-  return Array.isArray(value) ? value.length > 0 : Object.keys(record(value)).length > 0;
+function collectAudioUrls(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(collectAudioUrls);
+  if (value === null || typeof value !== 'object') return [];
+  return Object.entries(record(value)).flatMap(([key, child]) => {
+    if (['audio_url', 'file_url'].includes(key) && typeof child === 'string') {
+      return child.startsWith('https://') ? [child] : [];
+    }
+    return collectAudioUrls(child);
+  });
 }
 
-function sanitize(value: unknown): unknown {
+function sanitize(value: unknown, hideMedia: boolean): unknown {
   if (Array.isArray(value)) {
-    return value.map(sanitize);
+    return value.map((child) => sanitize(child, hideMedia));
   }
   if (value === null || typeof value !== 'object') {
     return value;
@@ -135,11 +176,12 @@ function sanitize(value: unknown): unknown {
   return Object.fromEntries(
     Object.entries(value)
       .filter(([key]) => !SENSITIVE_KEYS.has(key.toLowerCase()) && !SENSITIVE_KEY_PATTERN.test(key))
-      .map(([key, child]) => [key, key === 'error' ? 'Task failed; inspect its task or trace ID.' : sanitize(child)]),
+      .filter(([key]) => !hideMedia || !/(^url$|_url$)/i.test(key))
+      .map(([key, child]) => [key, key === 'error' ? 'Task failed; inspect its task or trace ID.' : sanitize(child, hideMedia)]),
   );
 }
 
-export const sunoClient = { postSuno, normalizeTask, taskIdFromSubmission };
+export const sunoClient = { postSuno, submitAudio, normalizeTask, taskIdFromSubmission };
 
 const COMPLETE_STATES = new Set(['complete', 'completed', 'succeeded', 'succeed', 'success', 'finished']);
 const FAILED_STATES = new Set(['failed', 'error', 'cancelled', 'canceled', 'rejected']);

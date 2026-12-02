@@ -2,6 +2,7 @@ import { createAction, Property } from '@activepieces/pieces-framework';
 
 import { sunoAuth } from '../auth';
 import { sunoClient } from '../common/client';
+import { checkLength, model as modelField } from './audio-fields';
 
 export const generateAudio = createAction({
   name: 'generate_audio',
@@ -14,18 +15,7 @@ export const generateAudio = createAction({
       description: 'Describe the music to generate. Use Get Suno task with the returned task ID to check the result.',
       required: true,
     }),
-    model: Property.StaticDropdown({
-      displayName: 'Model',
-      required: true,
-      defaultValue: 'chirp-v6',
-      options: {
-        options: [
-          { label: 'Suno v6', value: 'chirp-v6' },
-          { label: 'Suno v6 Mini', value: 'chirp-v6-mini' },
-          { label: 'Suno v6 Wild', value: 'chirp-v6-wild' },
-        ],
-      },
-    }),
+    model: modelField,
     instrumental: Property.Checkbox({
       displayName: 'Instrumental only',
       required: false,
@@ -39,25 +29,18 @@ export const generateAudio = createAction({
   },
   async run(context) {
     const { prompt, model, instrumental, duration } = context.propsValue;
-    if (duration !== undefined && (!Number.isInteger(duration) || duration < 10 || duration > 360)) {
+    if (!prompt?.trim()) throw new Error('A music description is required.');
+    checkLength(prompt, 500, 'Music description');
+    if (duration != null && (!Number.isInteger(duration) || duration < 10 || duration > 360)) {
       throw new Error('Target duration must be a whole number from 10 to 360 seconds.');
     }
-    const response = await sunoClient.postSuno({
-      token: context.auth.secret_text,
-      path: '/suno/audios',
-      body: {
-        action: 'generate',
-        prompt,
-        model,
-        instrumental: instrumental ?? false,
-        ...(duration === undefined ? {} : { duration }),
-        callback_url: 'https://api.acedata.cloud/health',
-      },
+    return sunoClient.submitAudio(context.auth.secret_text, {
+      action: 'generate',
+      prompt,
+      model,
+      instrumental: instrumental ?? false,
+      ...(duration == null ? {} : { duration }),
+      async: true,
     });
-    const taskId = sunoClient.taskIdFromSubmission(response);
-    if (!taskId) {
-      throw new Error('No task ID was returned. Inspect request history before submitting again.');
-    }
-    return { task_id: taskId, status: 'pending', success: false };
   },
 });

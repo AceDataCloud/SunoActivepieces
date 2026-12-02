@@ -1,0 +1,48 @@
+{
+  "source": "https://platform.acedata.cloud/api/v1/apis/09a26295-5972-4392-9318-dcd9b218f90d/",
+  "retrieved": "2026-12-03",
+  "models": [
+    "chirp-v6",
+    "chirp-v6-wild",
+    "chirp-v6-mini",
+    "chirp-v5-5",
+    "chirp-v5",
+    "chirp-v4-5-plus",
+    "chirp-v4-5",
+    "chirp-v4",
+    "chirp-v3-5",
+    "chirp-v3-0"
+  ],
+  "legacy_models": [
+    "chirp-v5-5",
+    "chirp-v5",
+    "chirp-v4-5-plus",
+    "chirp-v4-5",
+    "chirp-v4",
+    "chirp-v3-5",
+    "chirp-v3-0"
+  ],
+  "actions": [
+    "generate",
+    "extend",
+    "upload_extend",
+    "upload_cover",
+    "concat",
+    "cover",
+    "artist_consistency",
+    "artist_consistency_vox",
+    "stems",
+    "all_stems",
+    "add_stem",
+    "extract_stem",
+    "sounds",
+    "adjust_speed",
+    "replace_section",
+    "underpainting",
+    "overpainting",
+    "remaster",
+    "mashup",
+    "samples",
+    "inspo"
+  ]
+}

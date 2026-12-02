@@ -1,16 +1,16 @@
 # Suno for Activepieces
 
-通过 Ace Data Cloud 创建 Suno 音乐，并按**同一个任务 ID** 查询结果。Piece 提供两个动作：**Create Suno audio task**（创建音频任务）和 **Get Suno task**（查询任务）。创建请求返回任务 ID 不代表音频已经完成。[English](README.md)
+通过 Ace Data Cloud 创建、续写和拼接 Suno 音乐，并按**同一个任务 ID** 查询结果。Piece 提供五个动作：**Create Suno audio task**、**Create custom Suno audio task**、**Extend Suno audio**、**Join Suno audio clips** 和 **Get Suno task**。创建请求返回任务 ID 不代表音频已经完成。[English](README.md)
 
-**分发状态：**[`@acedatacloud/piece-suno`](https://www.npmjs.com/package/@acedatacloud/piece-suno) 已作为附带 provenance 的公开 npm 包分发。本源码对应 `0.1.6`，已发布版本请查看 npm；它尚未进入 Activepieces 共享公共目录。上游当前暂停接收外部作者向 monorepo 发起的非邀约 PR，允许作者在仓库外发布自己的 Piece 包。
+**分发状态：**[`@acedatacloud/piece-suno`](https://www.npmjs.com/package/@acedatacloud/piece-suno) 已作为附带 provenance 的公开 npm 包分发。本源码对应 `0.1.7`，已发布版本请查看 npm；它尚未进入 Activepieces 共享公共目录。上游当前暂停接收外部作者向 monorepo 发起的非邀约 PR，允许作者在仓库外发布自己的 Piece 包。
 
 ## 1. 安装 Piece
 
-在 Activepieces 0.92.2 中进入 **Platform Admin → Catalogue → Pieces → Install Piece**，选择 **NPM Registry**，填写 `@acedatacloud/piece-suno` 和已发布版本（本次目标为 `0.1.6`），点击 **Install**。我们实测的社区版中，**Packed Archive (.tgz)** 选项处于禁用状态。
+在 Activepieces 0.92.2 中进入 **Platform Admin → Catalogue → Pieces → Install Piece**，选择 **NPM Registry**，填写 `@acedatacloud/piece-suno` 和已发布版本（本次目标为 `0.1.7`），点击 **Install**。我们实测的社区版中，**Packed Archive (.tgz)** 选项处于禁用状态。
 
-安装后，在流程中添加动作并搜索 **Suno**，核对名称、Suno 图标和两个动作。源码仓库或 npm 上有包，不等于所有 Activepieces 用户都能在共享目录里直接搜到；目标实例仍需管理员安装。
+安装后，在流程中添加动作并搜索 **Suno**，核对名称、Suno 图标和五个动作。源码仓库或 npm 上有包，不等于所有 Activepieces 用户都能在共享目录里直接搜到；目标实例仍需管理员安装。
 
-以下历史截图来自独立的 Activepieces CE 0.92.2 实例，显示 0.1.0 版本的旧 Ace 图标；当前包使用 Suno 图标。截图证明实例内可用，不代表进入了共享公共目录：
+以下历史截图来自独立的 Activepieces CE 0.92.2 实例，显示 0.1.0 版本的两个动作和旧 Ace 图标；当前包使用 Suno 图标。截图证明实例内可用，不代表进入了共享公共目录：
 
 ![实例管理员目录中的 Suno Piece](https://raw.githubusercontent.com/AceDataCloud/SunoActivepieces/main/docs/screenshots/01-installed-catalog.jpg)
 ![流程搜索中的两个 Suno 动作](https://raw.githubusercontent.com/AceDataCloud/SunoActivepieces/main/docs/screenshots/02-action-search.jpg)
@@ -61,7 +61,7 @@ npm pack
 curl -X POST https://api.acedata.cloud/suno/audios \
   -H "Authorization: Bearer $ACEDATACLOUD_API_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"action":"generate","model":"chirp-v6","prompt":"A short gentle instrumental piano melody for a sunrise, no vocals.","instrumental":true,"duration":10,"callback_url":"https://api.acedata.cloud/health"}'
+  -d '{"action":"generate","model":"chirp-v6","prompt":"A short gentle instrumental piano melody for a sunrise, no vocals.","instrumental":true,"duration":10,"async":true}'
 ```
 
 保存返回的 `task_id`，之后只查询该任务：
@@ -73,7 +73,20 @@ curl -X POST https://api.acedata.cloud/suno/tasks \
   -d '{"action":"retrieve","id":"<同一个 task_id>"}'
 ```
 
-## 4. 核对费用与排障
+## 4. 自定义、续写和拼接
+
+1. 选择 **Create custom Suno audio task**。人声音乐填写 **Lyrics**（完整歌词）或 **Lyric prompt**（歌词描述），可选填写 **Music style** 和 **Title**。同时填写歌词和歌词描述时优先使用歌词；纯音乐打开 **Instrumental only** 并留空两个歌词字段。目标时长可选填 10–360 整数秒，成品时长可能不同。公开目录建议新接入使用三个 v6 模型；旧模型标为 legacy，限制和价格可能不同。
+2. 用 **Get Suno task** 查询创建动作返回的任务 ID。成功后从 `result.data[].id` 选择一首歌的**音频 ID**；它不是 `task_id`。
+3. 在 **Extend Suno audio** 输入原音频 ID 和大于零的续写秒数。普通模式填写音乐描述；使用歌词与风格时打开 **Custom lyrics and style** 并填写相应字段。新提示只作用于续写片段。续写动作返回新的任务 ID，继续查询至完成。
+4. 续写结果是新片段，不包含完整原曲。把续写完成结果的 `result.data[].id` 交给 **Join Suno audio clips**，提交一次并查询新的任务 ID，得到完整歌曲。
+
+可分别导入无密钥的[自定义生成](https://raw.githubusercontent.com/AceDataCloud/SunoActivepieces/main/examples/suno-custom-quickstart.json)、[续写](https://raw.githubusercontent.com/AceDataCloud/SunoActivepieces/main/examples/suno-extend-quickstart.json)和[拼接](https://raw.githubusercontent.com/AceDataCloud/SunoActivepieces/main/examples/suno-concat-quickstart.json)两步示例；配置自己的连接，并将 `<...audio-id>` 替换为已完成的真实音频 ID。上一阶段完成后再执行下一阶段。示例不会自动重新提交创建任务，也不会将未完成片段送入下一次付费操作。
+
+创建、续写、拼接是独立请求，均可能计费；请关闭这三个动作的流程级自动重试。超时或没有返回任务 ID 时先查请求历史。任务不存在、返回的任务 ID 不匹配、任务结束却没有最终音频时会报错，不会当作成功；未完成的试听链接不会出现在 `result` 或 `media_urls`。
+
+此 Piece 尚未覆盖 Suno 全部 API，例如音频上传、翻唱、分轨及独立歌词 API。
+
+## 5. 核对费用与排障
 
 在 [Ace Data Cloud 的请求历史和账单](https://platform.acedata.cloud/console/usages?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen)里核对**一次**创建请求、任务 ID 和 Credits 扣费。查询任务不会新建歌曲。每次付费生成前应读取控制台当前价格和服务权限。
 

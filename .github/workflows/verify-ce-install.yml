@@ -18,7 +18,11 @@ jobs:
           registry-url: https://registry.npmjs.org
       - name: Install public packages without credentials
         run: |
-          npm install --prefix /tmp/ace-public-consumer --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org @acedatacloud/piece-suno@0.1.2 @acedatacloud/piece-gpt-image@0.1.1 @acedatacloud/piece-seedance@0.1.1 @acedatacloud/piece-fish-audio@0.1.1 @acedatacloud/piece-seedream@0.1.1 @acedatacloud/piece-happyhorse@0.1.0 @acedatacloud/piece-nano-banana@0.1.0
+          python3 - <<'PYINSTALL'
+          import json, subprocess
+          packages = [item['name'] + '@' + item['version'] for item in json.load(open('scripts/ce-guide-packages.json'))]
+          subprocess.run(['npm', 'install', '--prefix', '/tmp/ace-public-consumer', '--ignore-scripts', '--legacy-peer-deps', '--no-audit', '--no-fund', '--registry=https://registry.npmjs.org', *packages], check=True)
+          PYINSTALL
       - name: Start isolated official Community Edition
         run: |
           python3 - <<'PYSECRETS'

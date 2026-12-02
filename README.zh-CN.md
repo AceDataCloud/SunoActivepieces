@@ -8,9 +8,9 @@
 
 在 Activepieces 0.92.2 中进入 **Platform Admin → Catalogue → Pieces → Install Piece**，选择 **NPM Registry**，填写 `@acedatacloud/piece-suno` 和已发布版本（本次目标为 `0.1.6`），点击 **Install**。我们实测的社区版中，**Packed Archive (.tgz)** 选项处于禁用状态。
 
-安装后，在流程中添加动作并搜索 **Suno**，核对名称、Ace Data Cloud Logo 和两个动作。源码仓库或 npm 上有包，不等于所有 Activepieces 用户都能在共享目录里直接搜到；目标实例仍需管理员安装。
+安装后，在流程中添加动作并搜索 **Suno**，核对名称、Suno 图标和两个动作。源码仓库或 npm 上有包，不等于所有 Activepieces 用户都能在共享目录里直接搜到；目标实例仍需管理员安装。
 
-以下截图来自独立的 Activepieces CE 0.92.2 实例，通过官方 API 安装构建好的包。它们证明实例内可用，不代表进入了共享公共目录：
+以下历史截图来自独立的 Activepieces CE 0.92.2 实例，显示 0.1.0 版本的旧 Ace 图标；当前包使用 Suno 图标。截图证明实例内可用，不代表进入了共享公共目录：
 
 ![实例管理员目录中的 Suno Piece](https://raw.githubusercontent.com/AceDataCloud/SunoActivepieces/main/docs/screenshots/01-installed-catalog.jpg)
 ![流程搜索中的两个 Suno 动作](https://raw.githubusercontent.com/AceDataCloud/SunoActivepieces/main/docs/screenshots/02-action-search.jpg)

@@ -100,7 +100,7 @@ Style optimization and vocal extraction may incur charges. Disable flow-level au
 
 **Create a Suno cover** accepts a finished song ID or uploaded audio ID; select the matching source type. **Separate Suno stems** offers vocals/instrumental or all available stems. Both return task IDs: query the same ID until success and read the finished items in `result.data` and `media_urls`. [Cover example](examples/suno-cover-quickstart.json) · [Stems example](examples/suno-stems-quickstart.json)
 
-**Get multiple Suno tasks** queries up to 50 distinct IDs in one request. `items` follows the requested order; pending items hide media previews. If any requested ID is missing, duplicated or mismatched, the action reports an error instead of returning an incomplete list. [Batch example](examples/suno-batch-quickstart.json)
+**Get Suno task** and **Get multiple Suno tasks** also recognize completed lyrics and style results without requiring audio. Batch lookup queries up to 50 distinct IDs in one request. `items` follows the requested order; pending items hide media previews. If any requested ID is missing, duplicated or mismatched, the action reports an error instead of returning an incomplete list. [Batch example](examples/suno-batch-quickstart.json)
 
 Lyrics, uploads, covers and stem separation may incur charges. Disable flow-level automatic retries on creation actions. This Piece does not yet expose every Suno API operation, such as section replacement or custom-model management.
 

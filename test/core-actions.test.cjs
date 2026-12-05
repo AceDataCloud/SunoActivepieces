@@ -75,6 +75,30 @@ test('lyrics rejects invalid inputs, pending-only candidates and ambiguous respo
   assert.equal(post.mock.callCount(), 2);
 });
 
+test('completed lyric and style tasks return text without requiring audio', () => {
+  for (const [id, apiId, data] of [
+    ['lyrics-task', 'c98fe4e5-73c0-462d-ad24-5080ee1fa01a', [{ text: '[Verse]\nHello', status: 'complete' }]],
+    ['style-task', 'e5ff24c0-ae4e-46bb-93db-2d678610a8d3', { upsampled_tags: 'Warm folk' }],
+  ]) {
+    for (const knownApiId of [apiId, undefined]) {
+      const result = sunoClient.normalizeTask({ taskId: id, body: { id, api_id: knownApiId,
+        finished_at: 1, response: { success: true, task_id: id, data } } });
+      assert.equal(result.status, 'succeeded');
+      assert.deepEqual(result.result.data, data);
+      assert.deepEqual(result.media_urls, []);
+    }
+  }
+  assert.throws(() => sunoClient.normalizeTask({ taskId: 'lyrics', body: { id: 'lyrics',
+    api_id: 'c98fe4e5-73c0-462d-ad24-5080ee1fa01a', finished_at: 1,
+    response: { success: true, task_id: 'lyrics', data: [] } } }), /no lyric text/);
+  assert.throws(() => sunoClient.normalizeTask({ taskId: 'style', body: { id: 'style',
+    api_id: 'e5ff24c0-ae4e-46bb-93db-2d678610a8d3', finished_at: 1,
+    response: { success: true, task_id: 'style', data: {} } } }), /no optimized style/);
+  assert.throws(() => sunoClient.normalizeTask({ taskId: 'song', body: { id: 'song',
+    api_id: '09a26295-5972-4392-9318-dcd9b218f90d', finished_at: 1,
+    response: { success: true, task_id: 'song', data: [{ text: 'not audio', state: 'complete' }] } } }), /no final audio/);
+});
+
 test('standard upload returns the completed audio ID; enhanced upload returns its pending task', async (t) => {
   const post = t.mock.method(sunoClient, 'postSuno', async () => ({ success: true, task_id: 'upload-1', data: { audio_id: 'audio-1' } }));
   const done = await run(uploadAudio, { audioUrl: 'https://example.test/audio.mp3', mode: 'standard', personaId: 'voice' });

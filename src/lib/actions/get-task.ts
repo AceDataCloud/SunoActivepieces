@@ -6,7 +6,7 @@ import { sunoClient } from '../common/client';
 export const getTask = createAction({
   name: 'get_task',
   displayName: 'Get Suno task',
-  description: 'Retrieve one existing music, upload or vocal extraction task ID. Pending previews are not final results.',
+  description: 'Retrieve one existing music, lyrics, style, upload or vocal task ID. Pending previews are not final results.',
   auth: sunoAuth,
   props: {
     taskId: Property.ShortText({

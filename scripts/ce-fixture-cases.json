@@ -1219,7 +1219,7 @@
       "name": "batch_mixed_reordered",
       "action": "get_tasks",
       "input": {
-        "taskIds": "batch-song,batch-upload,batch-vox"
+        "taskIds": "batch-song,batch-upload,batch-vox,batch-lyrics,batch-style"
       },
       "route": "/suno/tasks",
       "request": {
@@ -1227,13 +1227,42 @@
         "ids": [
           "batch-song",
           "batch-upload",
-          "batch-vox"
+          "batch-vox",
+          "batch-lyrics",
+          "batch-style"
         ]
       },
       "response": {
         "status": 200,
         "body": {
           "items": [
+            {
+              "id": "batch-style",
+              "finished_at": 1,
+              "response": {
+                "success": true,
+                "task_id": "batch-style",
+                "data": {
+                  "upsampled_tags": "Warm folk"
+                }
+              },
+              "api_id": "e5ff24c0-ae4e-46bb-93db-2d678610a8d3"
+            },
+            {
+              "id": "batch-lyrics",
+              "finished_at": 1,
+              "response": {
+                "success": true,
+                "task_id": "batch-lyrics",
+                "data": [
+                  {
+                    "text": "[Verse]\nSpring",
+                    "status": "complete"
+                  }
+                ]
+              },
+              "api_id": "c98fe4e5-73c0-462d-ad24-5080ee1fa01a"
+            },
             {
               "id": "batch-vox",
               "finished_at": 1,
@@ -1275,7 +1304,7 @@
               }
             }
           ],
-          "count": 3
+          "count": 5
         }
       },
       "expected": {
@@ -1328,9 +1357,40 @@
                 "status": "complete"
               }
             }
+          },
+          {
+            "task_id": "batch-lyrics",
+            "status": "succeeded",
+            "success": true,
+            "trace_id": "",
+            "media_urls": [],
+            "result": {
+              "success": true,
+              "task_id": "batch-lyrics",
+              "data": [
+                {
+                  "text": "[Verse]\nSpring",
+                  "status": "complete"
+                }
+              ]
+            }
+          },
+          {
+            "task_id": "batch-style",
+            "status": "succeeded",
+            "success": true,
+            "trace_id": "",
+            "media_urls": [],
+            "result": {
+              "success": true,
+              "task_id": "batch-style",
+              "data": {
+                "upsampled_tags": "Warm folk"
+              }
+            }
           }
         ],
-        "count": 3
+        "count": 5
       },
       "error": null
     },
@@ -1385,6 +1445,128 @@
       "response": null,
       "expected": null,
       "error": "Duplicate"
+    },
+    {
+      "name": "lyric-result_task",
+      "action": "get_task",
+      "input": {
+        "taskId": "lyric-result"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "lyric-result"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "lyric-result",
+          "finished_at": 1,
+          "response": {
+            "success": true,
+            "task_id": "lyric-result",
+            "data": [
+              {
+                "text": "[Verse]\nSpring",
+                "status": "complete"
+              }
+            ]
+          },
+          "api_id": "c98fe4e5-73c0-462d-ad24-5080ee1fa01a"
+        }
+      },
+      "expected": {
+        "task_id": "lyric-result",
+        "status": "succeeded",
+        "success": true,
+        "trace_id": "",
+        "media_urls": [],
+        "result": {
+          "success": true,
+          "task_id": "lyric-result",
+          "data": [
+            {
+              "text": "[Verse]\nSpring",
+              "status": "complete"
+            }
+          ]
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "style-result_task",
+      "action": "get_task",
+      "input": {
+        "taskId": "style-result"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "style-result"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "style-result",
+          "finished_at": 1,
+          "response": {
+            "success": true,
+            "task_id": "style-result",
+            "data": {
+              "upsampled_tags": "Warm folk"
+            }
+          },
+          "api_id": "e5ff24c0-ae4e-46bb-93db-2d678610a8d3"
+        }
+      },
+      "expected": {
+        "task_id": "style-result",
+        "status": "succeeded",
+        "success": true,
+        "trace_id": "",
+        "media_urls": [],
+        "result": {
+          "success": true,
+          "task_id": "style-result",
+          "data": {
+            "upsampled_tags": "Warm folk"
+          }
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "song_text_only_not_complete",
+      "action": "get_task",
+      "input": {
+        "taskId": "song-text-only"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "song-text-only"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "song-text-only",
+          "finished_at": 1,
+          "response": {
+            "success": true,
+            "task_id": "song-text-only",
+            "data": [
+              {
+                "text": "not audio",
+                "state": "complete"
+              }
+            ]
+          },
+          "api_id": "09a26295-5972-4392-9318-dcd9b218f90d"
+        }
+      },
+      "expected": null,
+      "error": "no final audio"
     }
   ]
 }

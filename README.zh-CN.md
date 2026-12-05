@@ -100,7 +100,7 @@ curl -X POST https://api.acedata.cloud/suno/tasks \
 
 **Create a Suno cover** 接收已完成歌曲或上传音频的 ID，选择对应来源类型。**Separate Suno stems** 可选人声与伴奏，或全部可用轨道。两者均返回任务 ID，查询同一 ID 直至成功后从 `result.data` 和 `media_urls` 读取结果。[翻唱示例](examples/suno-cover-quickstart.json) · [分轨示例](examples/suno-stems-quickstart.json)
 
-**Get multiple Suno tasks** 一次查询最多 50 个不重复的 ID，`items` 按输入顺序返回，未完成任务不暴露试听链接。缺失、重复或不匹配的 ID 会报错，不会静默返回残缺结果。[批查示例](examples/suno-batch-quickstart.json)
+**Get Suno task** 和 **Get multiple Suno tasks** 也能识别没有音频的已完成歌词或风格结果。批查一次查询最多 50 个不重复的 ID，`items` 按输入顺序返回，未完成任务不暴露试听链接。缺失、重复或不匹配的 ID 会报错，不会静默返回残缺结果。[批查示例](examples/suno-batch-quickstart.json)
 
 歌词、上传、翻唱和分轨可能计费，请关闭创建动作的流程级自动重试。此 Piece 尚未覆盖所有 Suno 操作，例如片段替换和自定义模型管理。
 

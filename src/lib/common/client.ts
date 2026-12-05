@@ -146,8 +146,12 @@ function normalizeTask({ body, taskId }: { body: unknown; taskId: string }): Tas
     (Boolean(stringValue(data.source_clip_id)) && 'vocal_start_s' in data && 'vocal_end_s' in data)
   ));
   const isUpload = apiId === UPLOAD_API_ID || (!apiId && typeof data.audio_id === 'string');
+  const lyrics = Array.isArray(values.data) && values.data.some((item) => Boolean(stringValue(record(item).text).trim()));
+  const isLyrics = apiId === LYRICS_API_ID || (!apiId && lyrics);
+  const isStyle = apiId === STYLE_API_ID || (!apiId && typeof data.upsampled_tags === 'string');
   const hasResult = isVox ? Boolean(stringValue(data.id).trim()) : isUpload
-    ? Boolean(stringValue(data.audio_id).trim()) : collectAudioUrls(payload).length > 0;
+    ? Boolean(stringValue(data.audio_id).trim()) : isLyrics ? lyrics : isStyle
+    ? Boolean(stringValue(data.upsampled_tags).trim()) : collectAudioUrls(payload).length > 0;
   const completeStates = states.length === 0 || states.every((state) => COMPLETE_STATES.has(state));
   const finished =
     !unfinished && !failed && hasResult && completeStates && (hasFinish || states.length > 0);
@@ -155,6 +159,8 @@ function normalizeTask({ body, taskId }: { body: unknown; taskId: string }): Tas
     throw new Error(isVox
       ? 'The finished vocal extraction has no vocal ID. Inspect the original task and trace.'
       : isUpload ? 'The finished upload has no audio ID. Inspect the original task and trace.'
+      : isLyrics ? 'The finished task has no lyric text. Inspect the original task and trace.'
+      : isStyle ? 'The finished task has no optimized style. Inspect the original task and trace.'
       : 'The finished task has no final audio. Inspect the original task and trace.');
   }
   const traceId = resultTrace || envelopeTrace;
@@ -281,6 +287,8 @@ export const sunoClient = {
 
 const VOX_API_ID = 'a8d46e2d-a042-4321-ab97-a5ab1d7fed5e';
 const UPLOAD_API_ID = '8823cd83-54f6-4ea8-979a-7fa448577186';
+const LYRICS_API_ID = 'c98fe4e5-73c0-462d-ad24-5080ee1fa01a';
+const STYLE_API_ID = 'e5ff24c0-ae4e-46bb-93db-2d678610a8d3';
 const COMPLETE_STATES = new Set(['complete', 'completed', 'succeeded', 'succeed', 'success', 'finished']);
 const FAILED_STATES = new Set(['failed', 'error', 'cancelled', 'canceled', 'rejected']);
 const SENSITIVE_KEYS = new Set([

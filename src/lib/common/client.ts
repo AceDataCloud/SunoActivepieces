@@ -6,7 +6,7 @@ async function postSuno({
   body,
 }: {
   token: string;
-  path: '/suno/audios' | '/suno/tasks' | '/suno/style' | '/suno/vox';
+  path: '/suno/audios' | '/suno/tasks' | '/suno/style' | '/suno/vox' | '/suno/lyrics' | '/suno/upload';
   body: Record<string, unknown>;
 }): Promise<unknown> {
   const response = await httpClient.sendRequest<unknown>({
@@ -53,6 +53,70 @@ function normalizeStyle(body: unknown): unknown {
   return sanitize(value, false);
 }
 
+function normalizeLyrics(body: unknown): unknown {
+  const value = record(body);
+  if (value.success !== true || value.error || !Array.isArray(value.data) ||
+      !value.data.some((item) => {
+        const lyric = record(item);
+        const status = stringValue(lyric.status).toLowerCase();
+        return Boolean(stringValue(lyric.text).trim()) && (!status || COMPLETE_STATES.has(status));
+      })) {
+    throw new Error('Suno did not return lyric candidates. Inspect request history before trying again.');
+  }
+  return sanitize(value, false);
+}
+
+function normalizeUpload(body: unknown): unknown {
+  const value = record(body);
+  const taskId = taskIdFromSubmission(body).trim();
+  const audioId = stringValue(record(value.data).audio_id).trim();
+  if (value.success === false || value.error || !taskId || (audioId && value.success !== true) ||
+      (value.success === true && value.data != null && !audioId)) {
+    throw new Error('The upload was not confirmed. Inspect request history before submitting again.');
+  }
+  if (audioId) {
+    return { task_id: taskId, status: 'succeeded', success: true, audio_id: audioId, result: sanitize(value, false) };
+  }
+  return { task_id: taskId, status: 'pending', success: false };
+}
+
+function parseTaskIds(value: unknown): string[] {
+  if (typeof value !== 'string') throw new Error('Enter between 1 and 50 task IDs.');
+  const ids = value.split(/[,\n]/).map((id) => id.trim()).filter(Boolean);
+  if (!ids.length || ids.length > 50) throw new Error('Enter between 1 and 50 task IDs.');
+  if (ids.some((id, index) => ids.slice(0, index).some((other) => sameTaskId(id, other)))) {
+    throw new Error('Duplicate task IDs are not supported.');
+  }
+  return ids;
+}
+
+function normalizeTasks(body: unknown, ids: string[]): { items: TaskResult[]; count: number } {
+  const items = record(body).items;
+  if (!Array.isArray(items)) throw new Error('The service returned an unexpected task list.');
+  const seen: string[] = [];
+  for (const item of items) {
+    const id = stringValue(record(item).id).trim();
+    if (!id) throw new Error('One or more requested tasks were not found. Check the task IDs and API key.');
+    if (!ids.some((requested) => sameTaskId(requested, id))) {
+      throw new Error('The response included a different task ID.');
+    }
+    if (seen.some((previous) => sameTaskId(previous, id))) {
+      throw new Error('The response included a duplicate task ID.');
+    }
+    seen.push(id);
+  }
+  if (ids.some((id) => !seen.some((returned) => sameTaskId(id, returned)))) {
+    throw new Error('One or more requested tasks were not found. Check the task IDs and API key.');
+  }
+  return {
+    items: ids.map((taskId) => normalizeTask({
+      body: items.find((item) => sameTaskId(taskId, stringValue(record(item).id))),
+      taskId,
+    })),
+    count: ids.length,
+  };
+}
+
 function normalizeTask({ body, taskId }: { body: unknown; taskId: string }): TaskResult {
   const envelope = record(body);
   if (Object.keys(envelope).length === 0) {
@@ -81,13 +145,16 @@ function normalizeTask({ body, taskId }: { body: unknown; taskId: string }): Tas
     'vocal_audio_url' in data ||
     (Boolean(stringValue(data.source_clip_id)) && 'vocal_start_s' in data && 'vocal_end_s' in data)
   ));
-  const hasResult = isVox ? Boolean(stringValue(data.id).trim()) : collectAudioUrls(payload).length > 0;
+  const isUpload = apiId === UPLOAD_API_ID || (!apiId && typeof data.audio_id === 'string');
+  const hasResult = isVox ? Boolean(stringValue(data.id).trim()) : isUpload
+    ? Boolean(stringValue(data.audio_id).trim()) : collectAudioUrls(payload).length > 0;
   const completeStates = states.length === 0 || states.every((state) => COMPLETE_STATES.has(state));
   const finished =
     !unfinished && !failed && hasResult && completeStates && (hasFinish || states.length > 0);
   if (!unfinished && !failed && completeStates && !hasResult && (hasFinish || states.length > 0)) {
     throw new Error(isVox
       ? 'The finished vocal extraction has no vocal ID. Inspect the original task and trace.'
+      : isUpload ? 'The finished upload has no audio ID. Inspect the original task and trace.'
       : 'The finished task has no final audio. Inspect the original task and trace.');
   }
   const traceId = resultTrace || envelopeTrace;
@@ -207,9 +274,13 @@ function sanitize(value: unknown, hideMedia: boolean): unknown {
   );
 }
 
-export const sunoClient = { postSuno, submitAudio, submitVox, normalizeStyle, normalizeTask, taskIdFromSubmission };
+export const sunoClient = {
+  postSuno, submitAudio, submitVox, normalizeStyle, normalizeLyrics, normalizeUpload, parseTaskIds,
+  normalizeTask, normalizeTasks, taskIdFromSubmission,
+};
 
 const VOX_API_ID = 'a8d46e2d-a042-4321-ab97-a5ab1d7fed5e';
+const UPLOAD_API_ID = '8823cd83-54f6-4ea8-979a-7fa448577186';
 const COMPLETE_STATES = new Set(['complete', 'completed', 'succeeded', 'succeed', 'success', 'finished']);
 const FAILED_STATES = new Set(['failed', 'error', 'cancelled', 'canceled', 'rejected']);
 const SENSITIVE_KEYS = new Set([

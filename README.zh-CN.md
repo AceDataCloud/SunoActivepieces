@@ -1,6 +1,6 @@
 # Suno for Activepieces
 
-通过 Ace Data Cloud 创建、续写和拼接 Suno 音乐，优化风格并提取短人声片段。Piece 提供七个动作：**Create Suno audio task**、**Create custom Suno audio task**、**Extend Suno audio**、**Join Suno audio clips**、**Optimize Suno style**、**Extract a Suno vocal segment** 和 **Get Suno task**。异步请求返回任务 ID 不代表结果已经完成。[English](README.md)
+通过 Ace Data Cloud 创建和二次创作 Suno 音乐。Piece 提供十二个动作，覆盖生成、续写、拼接、风格、歌词、上传、翻唱、分轨、人声片段及单个或批量任务查询。异步请求返回任务 ID 不代表结果已经完成。[English](README.md)
 
 **分发状态：**[`@acedatacloud/piece-suno`](https://www.npmjs.com/package/@acedatacloud/piece-suno) 已作为附带 provenance 的公开 npm 包分发。本源码对应 `0.1.9`，已发布版本请查看 npm；它尚未进入 Activepieces 共享公共目录。上游当前暂停接收外部作者向 monorepo 发起的非邀约 PR，允许作者在仓库外发布自己的 Piece 包。
 
@@ -8,7 +8,7 @@
 
 在 Activepieces 0.92.2 中进入 **Platform Admin → Catalogue → Pieces → Install Piece**，选择 **NPM Registry**，填写 `@acedatacloud/piece-suno` 和已发布版本（本次目标为 `0.1.9`），点击 **Install**。我们实测的社区版中，**Packed Archive (.tgz)** 选项处于禁用状态。
 
-安装后，在流程中添加动作并搜索 **Suno**，核对名称、Suno 图标和七个动作。源码仓库或 npm 上有包，不等于所有 Activepieces 用户都能在共享目录里直接搜到；目标实例仍需管理员安装。
+安装后，在流程中添加动作并搜索 **Suno**，核对名称、Suno 图标和十二个动作。源码仓库或 npm 上有包，不等于所有 Activepieces 用户都能在共享目录里直接搜到；目标实例仍需管理员安装。
 
 以下历史截图来自独立的 Activepieces CE 0.92.2 实例，显示 0.1.0 版本的两个动作和旧 Ace 图标；当前包使用 Suno 图标。截图证明实例内可用，不代表进入了共享公共目录：
 
@@ -90,11 +90,21 @@ curl -X POST https://api.acedata.cloud/suno/tasks \
 
 **Extract a Suno vocal segment** 接收已完成歌曲的音频 ID 和 `0 ≤ start < end`、长度小于 30 秒的区间。提交一次后用 **Get Suno task** 查询同一任务 ID；`status=succeeded` 时从 `result.data.id` 取得人声 ID。有的完成结果包含 `result.data.vocal_audio_url`，有的只返回人声 ID，此时 `media_urls` 可能为空。该动作提取供歌手风格使用的短片段，不等同整曲分轨。[人声片段示例](examples/suno-vox-quickstart.json)
 
-风格优化和人声片段提取可能计费，请关闭流程级自动重试；返回不确定时先查请求历史。不要把未完成预览当成最终结果。若限制 **Allowed APIs**，除 `/suno/audios`、`/suno/tasks` 外，使用这些动作时还需允许 `/suno/style`、`/suno/vox`。
+风格优化和人声片段提取可能计费，请关闭流程级自动重试；返回不确定时先查请求历史。不要把未完成预览当成最终结果。若限制 **Allowed APIs**，除 `/suno/audios`、`/suno/tasks` 外，使用对应动作还需允许 `/suno/style`、`/suno/vox`、`/suno/lyrics`、`/suno/upload`。
 
-此 Piece 尚未覆盖 Suno 全部 API，例如音频上传、翻唱、整曲分轨及独立歌词 API。
+## 6. 歌词、参考音频、翻唱和分轨
 
-## 6. 核对费用与排障
+**Generate Suno lyrics** 同步返回歌词候选，`data` 中包含 `text`、`title` 和 `tags`，可选默认或 Remi v1 模型。[歌词示例](examples/suno-lyrics-quickstart.json)
+
+**Upload a Suno reference audio** 接收有权使用、可公开访问的音频 URL。标准模式可能直接返回已完成的 `audio_id`；增强模式要求 HTTPS 和名称，返回任务 ID，需通过 **Get Suno task** 查到成功，再取 `result.data.audio_id`。Persona ID 仅支持标准模式；可选回调必须使用 HTTPS。[上传示例](examples/suno-upload-quickstart.json)
+
+**Create a Suno cover** 接收已完成歌曲或上传音频的 ID，选择对应来源类型。**Separate Suno stems** 可选人声与伴奏，或全部可用轨道。两者均返回任务 ID，查询同一 ID 直至成功后从 `result.data` 和 `media_urls` 读取结果。[翻唱示例](examples/suno-cover-quickstart.json) · [分轨示例](examples/suno-stems-quickstart.json)
+
+**Get multiple Suno tasks** 一次查询最多 50 个不重复的 ID，`items` 按输入顺序返回，未完成任务不暴露试听链接。缺失、重复或不匹配的 ID 会报错，不会静默返回残缺结果。[批查示例](examples/suno-batch-quickstart.json)
+
+歌词、上传、翻唱和分轨可能计费，请关闭创建动作的流程级自动重试。此 Piece 尚未覆盖所有 Suno 操作，例如片段替换和自定义模型管理。
+
+## 7. 核对费用与排障
 
 在 [Ace Data Cloud 的请求历史和账单](https://platform.acedata.cloud/console/usages?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen)里核对**一次**创建请求、任务 ID 和 Credits 扣费。查询任务不会新建歌曲。每次付费生成前应读取控制台当前价格和服务权限。
 

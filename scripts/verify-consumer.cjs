@@ -22,8 +22,8 @@ const templates = examples.map(example => {
         step.settings.errorHandlingOptions.retryOnFailure.value !== false) throw new Error('Unsafe or stale template.');
     actions.push({ action: step.settings.actionName, input_names: Object.keys(step.settings.input) });
   }
-  if (actions[0].action === 'optimize_style') {
-    if (actions.length !== 1) throw new Error('Expected one synchronous style action.');
+  if (['optimize_style', 'generate_lyrics', 'get_tasks'].includes(actions[0].action)) {
+    if (actions.length !== 1) throw new Error('Expected one synchronous or read-only action.');
   } else {
     if (actions.length !== 2 || actions[1].action !== 'get_task') throw new Error('Expected one submission and one lookup.');
     const lookup = flow.flows[0].trigger.nextAction.nextAction.settings.input;
@@ -31,7 +31,7 @@ const templates = examples.map(example => {
   }
   return { example, actions };
 });
-if (templates.length !== 6) throw new Error('Expected six credential-free example flows.');
+if (templates.length !== 11) throw new Error('Expected eleven credential-free example flows.');
 const result = { dependency_versions: { activepieces_framework: frameworkVersion }, unneeded_pieces_common_direct_dependency: false, package: installed.name, version: installed.version, display_name: piece.metadata().displayName, templates, ordinary_public_npm_install: !candidate, template_same_task_mapping: true, empty_connections: true, paid_API_calls: 0, limitation: candidate ? 'Local candidate consumer, not public npm or Activepieces CE.' : 'Fresh public npm consumer, not Activepieces CE server or official shared catalog.' };
 fs.mkdirSync('artifacts', { recursive: true });
 fs.writeFileSync('artifacts/public-npm-consumer.json', JSON.stringify(result, null, 2) + '\n');

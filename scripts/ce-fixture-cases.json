@@ -862,6 +862,529 @@
       },
       "expected": null,
       "error": "no final audio"
+    },
+    {
+      "name": "lyrics_complete",
+      "action": "generate_lyrics",
+      "input": {
+        "prompt": "spring song",
+        "model": "remi-v1"
+      },
+      "route": "/suno/lyrics",
+      "request": {
+        "prompt": "spring song",
+        "model": "remi-v1"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "task_id": "lyrics-task",
+          "data": [
+            {
+              "text": "[Verse]\nSpring",
+              "title": "Spring",
+              "status": "complete",
+              "tags": [
+                "folk"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "success": true,
+        "task_id": "lyrics-task",
+        "data": [
+          {
+            "text": "[Verse]\nSpring",
+            "title": "Spring",
+            "status": "complete",
+            "tags": [
+              "folk"
+            ]
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "name": "lyrics_missing",
+      "action": "generate_lyrics",
+      "input": {
+        "prompt": "missing",
+        "model": "default"
+      },
+      "route": "/suno/lyrics",
+      "request": {
+        "prompt": "missing",
+        "model": "default"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "data": []
+        }
+      },
+      "expected": null,
+      "error": "lyric candidates"
+    },
+    {
+      "name": "lyrics_bad_model",
+      "action": "generate_lyrics",
+      "input": {
+        "prompt": "spring",
+        "model": "bad"
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "lyric model"
+    },
+    {
+      "name": "upload_sync",
+      "action": "upload_audio",
+      "input": {
+        "audioUrl": "https://example.test/a.mp3",
+        "mode": "standard"
+      },
+      "route": "/suno/upload",
+      "request": {
+        "audio_url": "https://example.test/a.mp3",
+        "mode": "standard"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "task_id": "upload-sync",
+          "data": {
+            "audio_id": "upload-audio"
+          }
+        }
+      },
+      "expected": {
+        "task_id": "upload-sync",
+        "status": "succeeded",
+        "success": true,
+        "audio_id": "upload-audio",
+        "result": {
+          "success": true,
+          "task_id": "upload-sync",
+          "data": {
+            "audio_id": "upload-audio"
+          }
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "upload_enhanced_async",
+      "action": "upload_audio",
+      "input": {
+        "audioUrl": "https://example.test/a.mp3",
+        "mode": "enhanced",
+        "name": "Reference"
+      },
+      "route": "/suno/upload",
+      "request": {
+        "audio_url": "https://example.test/a.mp3",
+        "mode": "enhanced",
+        "name": "Reference"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "upload-pending",
+          "trace_id": "fixture"
+        }
+      },
+      "expected": {
+        "task_id": "upload-pending",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "upload_enhanced_http",
+      "action": "upload_audio",
+      "input": {
+        "audioUrl": "http://example.test/a.mp3",
+        "mode": "enhanced",
+        "name": "Reference"
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "HTTPS"
+    },
+    {
+      "name": "upload_completed_no_url",
+      "action": "get_task",
+      "input": {
+        "taskId": "upload-result"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "upload-result"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "upload-result",
+          "api_id": "8823cd83-54f6-4ea8-979a-7fa448577186",
+          "finished_at": 1,
+          "response": {
+            "success": true,
+            "task_id": "upload-result",
+            "data": {
+              "audio_id": "uploaded-id"
+            }
+          }
+        }
+      },
+      "expected": {
+        "task_id": "upload-result",
+        "status": "succeeded",
+        "success": true,
+        "trace_id": "",
+        "media_urls": [],
+        "result": {
+          "success": true,
+          "task_id": "upload-result",
+          "data": {
+            "audio_id": "uploaded-id"
+          }
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "cover_song",
+      "action": "cover_audio",
+      "input": {
+        "audioId": "song-id",
+        "source": "cover",
+        "model": "chirp-v6",
+        "prompt": "warm folk"
+      },
+      "route": "/suno/audios",
+      "request": {
+        "action": "cover",
+        "audio_id": "song-id",
+        "model": "chirp-v6",
+        "instrumental": false,
+        "custom": false,
+        "prompt": "warm folk",
+        "async": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "cover-task"
+        }
+      },
+      "expected": {
+        "task_id": "cover-task",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "cover_upload_custom",
+      "action": "cover_audio",
+      "input": {
+        "audioId": "uploaded-id",
+        "source": "upload_cover",
+        "model": "chirp-v6",
+        "custom": true,
+        "lyric": "[Verse]\nHello",
+        "style": "jazz"
+      },
+      "route": "/suno/audios",
+      "request": {
+        "action": "upload_cover",
+        "audio_id": "uploaded-id",
+        "model": "chirp-v6",
+        "instrumental": false,
+        "custom": true,
+        "lyric": "[Verse]\nHello",
+        "style": "jazz",
+        "async": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "cover-upload-task"
+        }
+      },
+      "expected": {
+        "task_id": "cover-upload-task",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "cover_missing_id",
+      "action": "cover_audio",
+      "input": {
+        "audioId": " ",
+        "source": "cover",
+        "model": "chirp-v6"
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "audio ID"
+    },
+    {
+      "name": "separate_stems",
+      "action": "separate_stems",
+      "input": {
+        "audioId": "song-id",
+        "mode": "stems",
+        "model": "chirp-v6"
+      },
+      "route": "/suno/audios",
+      "request": {
+        "action": "stems",
+        "audio_id": "song-id",
+        "model": "chirp-v6",
+        "async": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "stems-task"
+        }
+      },
+      "expected": {
+        "task_id": "stems-task",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "separate_all_stems",
+      "action": "separate_stems",
+      "input": {
+        "audioId": "song-id",
+        "mode": "all_stems",
+        "model": "chirp-v6"
+      },
+      "route": "/suno/audios",
+      "request": {
+        "action": "all_stems",
+        "audio_id": "song-id",
+        "model": "chirp-v6",
+        "async": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "all_stems-task"
+        }
+      },
+      "expected": {
+        "task_id": "all_stems-task",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "stems_bad_mode",
+      "action": "separate_stems",
+      "input": {
+        "audioId": "song-id",
+        "mode": "bad",
+        "model": "chirp-v6"
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "separation mode"
+    },
+    {
+      "name": "batch_mixed_reordered",
+      "action": "get_tasks",
+      "input": {
+        "taskIds": "batch-song,batch-upload,batch-vox"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve_batch",
+        "ids": [
+          "batch-song",
+          "batch-upload",
+          "batch-vox"
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "batch-vox",
+              "finished_at": 1,
+              "response": {
+                "success": true,
+                "task_id": "batch-vox",
+                "data": {
+                  "id": "vocal-id",
+                  "status": "complete"
+                }
+              },
+              "api_id": "a8d46e2d-a042-4321-ab97-a5ab1d7fed5e"
+            },
+            {
+              "id": "batch-upload",
+              "finished_at": 1,
+              "response": {
+                "success": true,
+                "task_id": "batch-upload",
+                "data": {
+                  "audio_id": "uploaded-id"
+                }
+              },
+              "api_id": "8823cd83-54f6-4ea8-979a-7fa448577186"
+            },
+            {
+              "id": "batch-song",
+              "finished_at": 1,
+              "response": {
+                "success": true,
+                "task_id": "batch-song",
+                "data": [
+                  {
+                    "id": "clip",
+                    "state": "succeeded",
+                    "audio_url": "https://example.test/song.mp3"
+                  }
+                ]
+              }
+            }
+          ],
+          "count": 3
+        }
+      },
+      "expected": {
+        "items": [
+          {
+            "task_id": "batch-song",
+            "status": "succeeded",
+            "success": true,
+            "trace_id": "",
+            "media_urls": [
+              "https://example.test/song.mp3"
+            ],
+            "result": {
+              "success": true,
+              "task_id": "batch-song",
+              "data": [
+                {
+                  "id": "clip",
+                  "state": "succeeded",
+                  "audio_url": "https://example.test/song.mp3"
+                }
+              ]
+            }
+          },
+          {
+            "task_id": "batch-upload",
+            "status": "succeeded",
+            "success": true,
+            "trace_id": "",
+            "media_urls": [],
+            "result": {
+              "success": true,
+              "task_id": "batch-upload",
+              "data": {
+                "audio_id": "uploaded-id"
+              }
+            }
+          },
+          {
+            "task_id": "batch-vox",
+            "status": "succeeded",
+            "success": true,
+            "trace_id": "",
+            "media_urls": [],
+            "result": {
+              "success": true,
+              "task_id": "batch-vox",
+              "data": {
+                "id": "vocal-id",
+                "status": "complete"
+              }
+            }
+          }
+        ],
+        "count": 3
+      },
+      "error": null
+    },
+    {
+      "name": "batch_missing",
+      "action": "get_tasks",
+      "input": {
+        "taskIds": "batch-a,batch-b"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve_batch",
+        "ids": [
+          "batch-a",
+          "batch-b"
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "batch-a",
+              "finished_at": 1,
+              "response": {
+                "success": true,
+                "task_id": "batch-a",
+                "data": [
+                  {
+                    "id": "clip",
+                    "state": "succeeded",
+                    "audio_url": "https://example.test/song.mp3"
+                  }
+                ]
+              }
+            }
+          ],
+          "count": 1
+        }
+      },
+      "expected": null,
+      "error": "not found"
+    },
+    {
+      "name": "batch_duplicate_input",
+      "action": "get_tasks",
+      "input": {
+        "taskIds": "batch-a,batch-a"
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "Duplicate"
     }
   ]
 }

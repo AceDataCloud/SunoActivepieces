@@ -146,7 +146,8 @@ def main():
     with urlopen(metadata['logoUrl'], timeout=20) as logo:
         assert logo.status == 200 and hashlib.sha256(logo.read()).hexdigest() == config['logoSha256']
 
-    expected_actions = {'generate_audio', 'generate_custom_audio', 'extend_audio', 'concat_audio', 'optimize_style', 'create_vox', 'get_task'}
+    expected_actions = {'generate_audio', 'generate_custom_audio', 'extend_audio', 'concat_audio', 'optimize_style', 'create_vox',
+                        'generate_lyrics', 'upload_audio', 'cover_audio', 'separate_stems', 'get_task', 'get_tasks'}
     assert metadata['displayName'] == 'Suno'
     assert '/suno/audios' in json.dumps(metadata['auth'])
     assert set(metadata['actions']) == expected_actions

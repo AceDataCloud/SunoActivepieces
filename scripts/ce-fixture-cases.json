@@ -549,6 +549,288 @@
       },
       "expected": null,
       "error": "429"
+    },
+    {
+      "name": "style_sync",
+      "action": "optimize_style",
+      "input": {
+        "prompt": "warm folk"
+      },
+      "route": "/suno/style",
+      "request": {
+        "prompt": "warm folk"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "task_id": "style-task",
+          "trace_id": "style-trace",
+          "data": {
+            "upsampled_tags": "Warm folk, soft piano"
+          }
+        }
+      },
+      "expected": {
+        "success": true,
+        "task_id": "style-task",
+        "trace_id": "style-trace",
+        "data": {
+          "upsampled_tags": "Warm folk, soft piano"
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "style_empty",
+      "action": "optimize_style",
+      "input": {
+        "prompt": "  "
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "style prompt"
+    },
+    {
+      "name": "style_missing_text",
+      "action": "optimize_style",
+      "input": {
+        "prompt": "missing result"
+      },
+      "route": "/suno/style",
+      "request": {
+        "prompt": "missing result"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "success": true,
+          "data": {}
+        }
+      },
+      "expected": null,
+      "error": "optimized style"
+    },
+    {
+      "name": "vox_submit",
+      "action": "create_vox",
+      "input": {
+        "audioId": "source-clip",
+        "vocalStart": 2.5,
+        "vocalEnd": 20
+      },
+      "route": "/suno/vox",
+      "request": {
+        "audio_id": "source-clip",
+        "vocal_start": 2.5,
+        "vocal_end": 20,
+        "async": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "vox-task"
+        }
+      },
+      "expected": {
+        "task_id": "vox-task",
+        "status": "pending",
+        "success": false
+      },
+      "error": null
+    },
+    {
+      "name": "vox_invalid_window",
+      "action": "create_vox",
+      "input": {
+        "audioId": "source-clip",
+        "vocalStart": 0,
+        "vocalEnd": 30
+      },
+      "route": null,
+      "request": null,
+      "response": null,
+      "expected": null,
+      "error": "shorter than 30"
+    },
+    {
+      "name": "vox_id_without_url",
+      "action": "get_task",
+      "input": {
+        "taskId": "vox-id-task"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "vox-id-task"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "vox-id-task",
+          "finished_at": 1700000000,
+          "response": {
+            "success": true,
+            "task_id": "vox-id-task",
+            "data": {
+              "id": "vox-id",
+              "source_clip_id": "source-clip",
+              "status": "complete",
+              "vocal_start_s": "2.0",
+              "vocal_end_s": "20.0"
+            }
+          },
+          "api_id": "a8d46e2d-a042-4321-ab97-a5ab1d7fed5e"
+        }
+      },
+      "expected": {
+        "task_id": "vox-id-task",
+        "status": "succeeded",
+        "success": true,
+        "trace_id": "",
+        "media_urls": [],
+        "result": {
+          "success": true,
+          "task_id": "vox-id-task",
+          "data": {
+            "id": "vox-id",
+            "source_clip_id": "source-clip",
+            "status": "complete",
+            "vocal_start_s": "2.0",
+            "vocal_end_s": "20.0"
+          }
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "vox_url_without_api_id",
+      "action": "get_task",
+      "input": {
+        "taskId": "vox-url-task"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "vox-url-task"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "vox-url-task",
+          "finished_at": 1700000000,
+          "response": {
+            "success": true,
+            "task_id": "vox-url-task",
+            "data": {
+              "id": "vox-url-id",
+              "source_clip_id": "source-clip",
+              "status": "complete",
+              "vocal_audio_url": "https://example.test/vox.mp3"
+            }
+          }
+        }
+      },
+      "expected": {
+        "task_id": "vox-url-task",
+        "status": "succeeded",
+        "success": true,
+        "trace_id": "",
+        "media_urls": [
+          "https://example.test/vox.mp3"
+        ],
+        "result": {
+          "success": true,
+          "task_id": "vox-url-task",
+          "data": {
+            "id": "vox-url-id",
+            "source_clip_id": "source-clip",
+            "status": "complete",
+            "vocal_audio_url": "https://example.test/vox.mp3"
+          }
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "vox_pending",
+      "action": "get_task",
+      "input": {
+        "taskId": "vox-pending-task"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "vox-pending-task"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "vox-pending-task",
+          "finished_at": null,
+          "response": {
+            "success": true,
+            "task_id": "vox-pending-task",
+            "data": {
+              "id": "vox-preview-id",
+              "source_clip_id": "source-clip",
+              "status": "processing",
+              "vocal_audio_url": "https://example.test/preview.mp3"
+            }
+          },
+          "api_id": "a8d46e2d-a042-4321-ab97-a5ab1d7fed5e"
+        }
+      },
+      "expected": {
+        "task_id": "vox-pending-task",
+        "status": "pending",
+        "success": false,
+        "trace_id": "",
+        "media_urls": [],
+        "result": {
+          "success": true,
+          "task_id": "vox-pending-task",
+          "data": {
+            "id": "vox-preview-id",
+            "source_clip_id": "source-clip",
+            "status": "processing"
+          }
+        }
+      },
+      "error": null
+    },
+    {
+      "name": "vox_missing_id",
+      "action": "get_task",
+      "input": {
+        "taskId": "vox-missing-id-task"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "vox-missing-id-task"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "vox-missing-id-task",
+          "finished_at": 1700000000,
+          "response": {
+            "success": true,
+            "task_id": "vox-missing-id-task",
+            "data": {
+              "source_clip_id": "source-clip",
+              "status": "complete",
+              "vocal_audio_url": "https://example.test/vox.mp3"
+            }
+          },
+          "api_id": "a8d46e2d-a042-4321-ab97-a5ab1d7fed5e"
+        }
+      },
+      "expected": null,
+      "error": "no vocal ID"
     }
   ]
 }

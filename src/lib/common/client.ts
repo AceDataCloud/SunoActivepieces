@@ -6,7 +6,7 @@ async function postSuno({
   body,
 }: {
   token: string;
-  path: '/suno/audios' | '/suno/tasks';
+  path: '/suno/audios' | '/suno/tasks' | '/suno/style' | '/suno/vox';
   body: Record<string, unknown>;
 }): Promise<unknown> {
   const response = await httpClient.sendRequest<unknown>({
@@ -34,6 +34,25 @@ async function submitAudio(token: string, body: Record<string, unknown>) {
   return { task_id: taskId, status: 'pending', success: false };
 }
 
+async function submitVox(token: string, body: Record<string, unknown>) {
+  const response = await sunoClient.postSuno({ token, path: '/suno/vox', body });
+  const value = record(response);
+  const taskId = taskIdFromSubmission(response).trim();
+  if (value.success === false || value.error || !taskId) {
+    throw new Error('No vocal task ID was confirmed. Inspect request history before submitting again.');
+  }
+  return { task_id: taskId, status: 'pending', success: false };
+}
+
+function normalizeStyle(body: unknown): unknown {
+  const value = record(body);
+  const tags = record(value.data).upsampled_tags;
+  if (value.success !== true || value.error || typeof tags !== 'string' || !tags.trim()) {
+    throw new Error('Suno did not return an optimized style. Inspect request history before trying again.');
+  }
+  return sanitize(value, false);
+}
+
 function normalizeTask({ body, taskId }: { body: unknown; taskId: string }): TaskResult {
   const envelope = record(body);
   if (Object.keys(envelope).length === 0) {
@@ -56,12 +75,18 @@ function normalizeTask({ body, taskId }: { body: unknown; taskId: string }): Tas
   const taskRecord = 'id' in envelope || 'response' in envelope || 'created_at' in envelope || 'finished_at' in envelope;
   const hasFinish = envelope.finished_at !== undefined && envelope.finished_at !== null && envelope.finished_at !== '';
   const unfinished = taskRecord && !hasFinish;
-  const hasAudio = collectAudioUrls(payload).length > 0;
+  const data = record(values.data);
+  const isVox = stringValue(envelope.api_id).toLowerCase() === VOX_API_ID ||
+    'vocal_audio_url' in data ||
+    (Boolean(stringValue(data.source_clip_id)) && 'vocal_start_s' in data && 'vocal_end_s' in data);
+  const hasResult = isVox ? Boolean(stringValue(data.id).trim()) : collectAudioUrls(payload).length > 0;
   const completeStates = states.length === 0 || states.every((state) => COMPLETE_STATES.has(state));
   const finished =
-    !unfinished && !failed && hasAudio && completeStates && (hasFinish || states.length > 0);
-  if (!unfinished && !failed && completeStates && !hasAudio && (hasFinish || states.length > 0)) {
-    throw new Error('The finished task has no final audio. Inspect the original task and trace.');
+    !unfinished && !failed && hasResult && completeStates && (hasFinish || states.length > 0);
+  if (!unfinished && !failed && completeStates && !hasResult && (hasFinish || states.length > 0)) {
+    throw new Error(isVox
+      ? 'The finished vocal extraction has no vocal ID. Inspect the original task and trace.'
+      : 'The finished task has no final audio. Inspect the original task and trace.');
   }
   const traceId = resultTrace || envelopeTrace;
 
@@ -146,7 +171,7 @@ function collectMediaUrls(value: unknown): string[] {
   }
   const item = record(value);
   const urls = Object.entries(item).flatMap(([key, child]) => {
-    if (['audio_url', 'file_url', 'video_url', 'url'].includes(key) && typeof child === 'string') {
+    if (['audio_url', 'vocal_audio_url', 'file_url', 'video_url', 'url'].includes(key) && typeof child === 'string') {
       return child.startsWith('https://') ? [child] : [];
     }
     return collectMediaUrls(child);
@@ -158,7 +183,7 @@ function collectAudioUrls(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(collectAudioUrls);
   if (value === null || typeof value !== 'object') return [];
   return Object.entries(record(value)).flatMap(([key, child]) => {
-    if (['audio_url', 'file_url'].includes(key) && typeof child === 'string') {
+    if (['audio_url', 'vocal_audio_url', 'file_url'].includes(key) && typeof child === 'string') {
       return child.startsWith('https://') ? [child] : [];
     }
     return collectAudioUrls(child);
@@ -180,8 +205,9 @@ function sanitize(value: unknown, hideMedia: boolean): unknown {
   );
 }
 
-export const sunoClient = { postSuno, submitAudio, normalizeTask, taskIdFromSubmission };
+export const sunoClient = { postSuno, submitAudio, submitVox, normalizeStyle, normalizeTask, taskIdFromSubmission };
 
+const VOX_API_ID = 'a8d46e2d-a042-4321-ab97-a5ab1d7fed5e';
 const COMPLETE_STATES = new Set(['complete', 'completed', 'succeeded', 'succeed', 'success', 'finished']);
 const FAILED_STATES = new Set(['failed', 'error', 'cancelled', 'canceled', 'rejected']);
 const SENSITIVE_KEYS = new Set([

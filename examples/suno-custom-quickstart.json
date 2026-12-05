@@ -39,7 +39,7 @@
             "pieceName": "@acedatacloud/piece-suno",
             "actionName": "generate_custom_audio",
             "sampleData": {},
-            "pieceVersion": "0.1.8",
+            "pieceVersion": "0.1.9",
             "propertySettings": {
               "model": {
                 "type": "MANUAL"
@@ -82,7 +82,7 @@
               "pieceName": "@acedatacloud/piece-suno",
               "actionName": "get_task",
               "sampleData": {},
-              "pieceVersion": "0.1.8",
+              "pieceVersion": "0.1.9",
               "propertySettings": {
                 "taskId": {
                   "type": "MANUAL"

@@ -118,6 +118,7 @@ test('all examples keep an empty connection, no submission retry and the same-ta
     ['suno-custom-quickstart.json', 'generate_custom_audio'],
     ['suno-extend-quickstart.json', 'extend_audio'],
     ['suno-concat-quickstart.json', 'concat_audio'],
+    ['suno-vox-quickstart.json', 'create_vox'],
   ]) {
     const example = require('../examples/' + file);
     const first = example.flows[0].trigger.nextAction;
@@ -133,4 +134,16 @@ test('all examples keep an empty connection, no submission retry and the same-ta
     assert.equal(second.settings.input.taskId, "{{step_1['output']['task_id']}}");
     assert.equal(second.nextAction, undefined);
   }
+});
+
+test('style example is credential-free and never retries the synchronous request', () => {
+  const piece = require('../dist/src/index.js').suno;
+  const example = require('../examples/suno-style-quickstart.json');
+  const step = example.flows[0].trigger.nextAction;
+  assert(piece.getAction('optimize_style'));
+  assert.equal(step.settings.actionName, 'optimize_style');
+  assert.equal(step.settings.pieceVersion, require('../package.json').version);
+  assert.equal(step.settings.input.auth, '');
+  assert.equal(step.settings.errorHandlingOptions.retryOnFailure.value, false);
+  assert.equal(step.nextAction, undefined);
 });

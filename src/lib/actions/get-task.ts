@@ -6,12 +6,12 @@ import { sunoClient } from '../common/client';
 export const getTask = createAction({
   name: 'get_task',
   displayName: 'Get Suno task',
-  description: 'Retrieve one existing task ID. Pending previews are not final audio.',
+  description: 'Retrieve one existing music or vocal extraction task ID. Pending previews are not final results.',
   auth: sunoAuth,
   props: {
     taskId: Property.ShortText({
       displayName: 'Task ID',
-      description: 'Map the task_id output from a creation, extension or join action. Query this same ID until it succeeds or fails.',
+      description: 'Map the task_id output from a creation, extension, join or vocal extraction action. Query this same ID until it succeeds or fails.',
       required: true,
     }),
   },

@@ -79,3 +79,62 @@ test('a pending clip prevents completion even if another clip finished', () => {
   assert.deepEqual(result.media_urls, []);
   assert.doesNotMatch(JSON.stringify(result.result), /example\.test/);
 });
+
+test('a completed vocal extraction without a media URL returns its VOX ID', () => {
+  const result = sunoClient.normalizeTask({ taskId: 'vox-task', body: {
+    id: 'vox-task', api_id: 'a8d46e2d-a042-4321-ab97-a5ab1d7fed5e', finished_at: 1700000000,
+    response: { success: true, task_id: 'vox-task', data: {
+      id: 'vox-id', source_clip_id: 'source', status: 'complete', vocal_start_s: '2.0', vocal_end_s: '10.0',
+    } },
+  } });
+  assert.equal(result.status, 'succeeded');
+  assert.equal(result.success, true);
+  assert.deepEqual(result.media_urls, []);
+  assert.equal(result.result.data.id, 'vox-id');
+});
+
+test('the no-URL VOX shape is recognized even if the task API omits api_id', () => {
+  const result = sunoClient.normalizeTask({ taskId: 'vox-task', body: {
+    id: 'vox-task', finished_at: 1700000000, response: { success: true, task_id: 'vox-task', data: {
+      id: 'vox-id', source_clip_id: 'source', status: 'complete', vocal_start_s: '2.0', vocal_end_s: '10.0',
+    } },
+  } });
+  assert.equal(result.status, 'succeeded');
+  assert.equal(result.result.data.id, 'vox-id');
+  assert.deepEqual(result.media_urls, []);
+});
+
+test('VOX responses with a vocal URL retain it and support the documented shape without api_id', () => {
+  const result = sunoClient.normalizeTask({ taskId: 'vox-task', body: {
+    id: 'vox-task', finished_at: 1700000000, response: { success: true, task_id: 'vox-task', data: {
+      id: 'vox-id', source_clip_id: 'source', status: 'complete', vocal_audio_url: 'https://example.test/vox.mp3',
+    } },
+  } });
+  assert.equal(result.status, 'succeeded');
+  assert.deepEqual(result.media_urls, ['https://example.test/vox.mp3']);
+  assert.equal(result.result.data.id, 'vox-id');
+});
+
+test('a pending VOX preview is not a completed extraction and hides its media URL', () => {
+  const result = sunoClient.normalizeTask({ taskId: 'vox-task', body: {
+    id: 'vox-task', api_id: 'a8d46e2d-a042-4321-ab97-a5ab1d7fed5e', finished_at: null,
+    response: { success: true, task_id: 'vox-task', data: { id: 'vox-id', status: 'complete', vocal_audio_url: 'https://example.test/preview.mp3' } },
+  } });
+  assert.equal(result.status, 'pending');
+  assert.deepEqual(result.media_urls, []);
+  assert.doesNotMatch(JSON.stringify(result.result), /preview\.mp3/);
+});
+
+test('finished VOX without its ID and non-VOX ID-only data do not report success', () => {
+  assert.throws(() => sunoClient.normalizeTask({ taskId: 'vox-task', body: {
+    id: 'vox-task', api_id: 'a8d46e2d-a042-4321-ab97-a5ab1d7fed5e', finished_at: 1,
+    response: { success: true, task_id: 'vox-task', data: { status: 'complete', vocal_audio_url: 'https://example.test/vox.mp3' } },
+  } }), /no vocal ID/);
+  assert.throws(() => sunoClient.normalizeTask({ taskId: 'song-task', body: {
+    id: 'song-task', finished_at: 1, response: { success: true, task_id: 'song-task', data: { id: 'clip', status: 'complete' } },
+  } }), /no final audio/);
+  assert.throws(() => sunoClient.normalizeTask({ taskId: 'song-task', body: {
+    id: 'song-task', api_id: '09a26295-5972-4392-9318-dcd9b218f90d', finished_at: 1,
+    response: { success: true, task_id: 'song-task', data: { id: 'clip', status: 'complete', vocal_audio_url: 'https://example.test/vox.mp3' } },
+  } }), /no final audio/);
+});

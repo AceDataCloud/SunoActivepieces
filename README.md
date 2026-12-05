@@ -1,6 +1,6 @@
 # Suno for Activepieces
 
-Create Suno music, refine styles and extract a vocal segment through Ace Data Cloud. The Piece has seven actions: **Create Suno audio task**, **Create custom Suno audio task**, **Extend Suno audio**, **Join Suno audio clips**, **Optimize Suno style**, **Extract a Suno vocal segment** and **Get Suno task**. A successful asynchronous submission returns a task ID; it does not mean the result is ready.
+Create and remix Suno music through Ace Data Cloud. The Piece has twelve actions for generation, continuation, joining, style, lyrics, uploads, covers, stems, vocal segments and single or batch task lookup. A successful asynchronous submission returns a task ID; it does not mean the result is ready.
 
 **Distribution:** [`@acedatacloud/piece-suno`](https://www.npmjs.com/package/@acedatacloud/piece-suno) is a public npm package with provenance. This source targets version `0.1.9`; see npm for the published version. It is not listed in the shared Activepieces catalog. Activepieces currently permits external authors to publish Pieces as their own packages while unsolicited monorepo pull requests are paused. [中文指南](README.zh-CN.md)
 
@@ -8,7 +8,7 @@ Create Suno music, refine styles and extract a vocal segment through Ace Data Cl
 
 In Activepieces 0.92.2, open **Platform Admin → Catalogue → Pieces → Install Piece**. Select **NPM Registry**, enter `@acedatacloud/piece-suno` and the published version (this release targets `0.1.9`), then choose **Install**. On the Community Edition instance tested for this guide, **Packed Archive (.tgz)** was disabled in the UI.
 
-After installation, open a flow and search for **Suno** when adding an action. Check the Piece name, Suno icon and seven actions before configuring credentials. A package in a repository or on npm is not automatically listed for every Activepieces user; the administrator must install it in the target instance.
+After installation, open a flow and search for **Suno** when adding an action. Check the Piece name, Suno icon and twelve actions before configuring credentials. A package in a repository or on npm is not automatically listed for every Activepieces user; the administrator must install it in the target instance.
 
 These historical screenshots show version 0.1.0, two actions and its former Ace logo in an isolated Activepieces CE 0.92.2 instance. The current package uses the Suno icon. They show instance installation, not a shared catalog listing:
 
@@ -31,7 +31,7 @@ The Applications page prepares your **General Application** card automatically a
 
 1. Sign in to [Ace Data Cloud Applications](https://platform.acedata.cloud/console/applications?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen).
 2. Use the **General Application** card and confirm your account has **Suno** access. Check the current [pricing](https://platform.acedata.cloud/models?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen) before generating. If its balance is low, click **Top Up** on that card.
-3. Click the copy button beside **API KEY** on the application card, or open **Manage Keys → Create** to create a separate key named `Activepieces Suno`. Set expiry, usage limits and API restrictions as needed, then copy the created key. If you restrict **Allowed APIs**, include `/suno/audios` and `/suno/tasks`, plus `/suno/style` and `/suno/vox` when using those actions.
+3. Click the copy button beside **API KEY** on the application card, or open **Manage Keys → Create** to create a separate key named `Activepieces Suno`. Set expiry, usage limits and API restrictions as needed, then copy the created key. If you restrict **Allowed APIs**, include `/suno/audios` and `/suno/tasks`, plus `/suno/style`, `/suno/vox`, `/suno/lyrics` and `/suno/upload` when using those actions.
 
 Use the API key itself in Activepieces, without a `Bearer ` prefix. A platform management token is not a generation API key. Keep the key in an Activepieces connection, never a prompt or flow export.
 
@@ -92,9 +92,19 @@ Each creation, extension and join is a separate request that may incur a charge.
 
 Style optimization and vocal extraction may incur charges. Disable flow-level automatic retries; after an ambiguous response, inspect request history before trying again. Do not treat a pending preview as a final result.
 
-This Piece does not yet expose the full Suno API, such as audio upload, cover, full stems, or the separate lyrics API.
+## 6. Lyrics, references, covers and stems
 
-## 6. Check cost and troubleshoot
+**Generate Suno lyrics** returns completed lyric candidates synchronously in `data`, including each candidate's `text`, `title` and `tags`. Choose the default or Remi v1 lyric model. [Lyrics example](examples/suno-lyrics-quickstart.json)
+
+**Upload a Suno reference audio** accepts a publicly reachable URL for audio you are authorized to use. Standard mode can return a completed `audio_id` immediately. Enhanced mode requires HTTPS and a name, and returns a task ID; query it with **Get Suno task** until success, then use `result.data.audio_id`. An optional Persona ID is supported only in standard mode. A callback, when supplied, must use HTTPS. [Upload example](examples/suno-upload-quickstart.json)
+
+**Create a Suno cover** accepts a finished song ID or uploaded audio ID; select the matching source type. **Separate Suno stems** offers vocals/instrumental or all available stems. Both return task IDs: query the same ID until success and read the finished items in `result.data` and `media_urls`. [Cover example](examples/suno-cover-quickstart.json) · [Stems example](examples/suno-stems-quickstart.json)
+
+**Get Suno task** and **Get multiple Suno tasks** also recognize completed lyrics and style results without requiring audio. Batch lookup queries up to 50 distinct IDs in one request. `items` follows the requested order; pending items hide media previews. If any requested ID is missing, duplicated or mismatched, the action reports an error instead of returning an incomplete list. [Batch example](examples/suno-batch-quickstart.json)
+
+Lyrics, uploads, covers and stem separation may incur charges. Disable flow-level automatic retries on creation actions. This Piece does not yet expose every Suno API operation, such as section replacement or custom-model management.
+
+## 7. Check cost and troubleshoot
 
 Confirm the **one** creation request, task ID and Credits deduction in [Ace Data Cloud request history and billing](https://platform.acedata.cloud/console/usages?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen). Task queries do not create another song. Current prices and entitlements may change; read them in the console before each paid generation.
 

@@ -133,4 +133,8 @@ test('finished VOX without its ID and non-VOX ID-only data do not report success
   assert.throws(() => sunoClient.normalizeTask({ taskId: 'song-task', body: {
     id: 'song-task', finished_at: 1, response: { success: true, task_id: 'song-task', data: { id: 'clip', status: 'complete' } },
   } }), /no final audio/);
+  assert.throws(() => sunoClient.normalizeTask({ taskId: 'song-task', body: {
+    id: 'song-task', api_id: '09a26295-5972-4392-9318-dcd9b218f90d', finished_at: 1,
+    response: { success: true, task_id: 'song-task', data: { id: 'clip', status: 'complete', vocal_audio_url: 'https://example.test/vox.mp3' } },
+  } }), /no final audio/);
 });

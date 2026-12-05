@@ -831,6 +831,37 @@
       },
       "expected": null,
       "error": "no vocal ID"
+    },
+    {
+      "name": "song_vocal_only_not_complete",
+      "action": "get_task",
+      "input": {
+        "taskId": "song-vocal-only"
+      },
+      "route": "/suno/tasks",
+      "request": {
+        "action": "retrieve",
+        "id": "song-vocal-only"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "song-vocal-only",
+          "api_id": "09a26295-5972-4392-9318-dcd9b218f90d",
+          "finished_at": 1700000000,
+          "response": {
+            "success": true,
+            "task_id": "song-vocal-only",
+            "data": {
+              "id": "clip",
+              "status": "complete",
+              "vocal_audio_url": "https://example.test/vox.mp3"
+            }
+          }
+        }
+      },
+      "expected": null,
+      "error": "no final audio"
     }
   ]
 }

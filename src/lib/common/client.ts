@@ -76,9 +76,11 @@ function normalizeTask({ body, taskId }: { body: unknown; taskId: string }): Tas
   const hasFinish = envelope.finished_at !== undefined && envelope.finished_at !== null && envelope.finished_at !== '';
   const unfinished = taskRecord && !hasFinish;
   const data = record(values.data);
-  const isVox = stringValue(envelope.api_id).toLowerCase() === VOX_API_ID ||
+  const apiId = stringValue(envelope.api_id).toLowerCase();
+  const isVox = apiId === VOX_API_ID || (!apiId && (
     'vocal_audio_url' in data ||
-    (Boolean(stringValue(data.source_clip_id)) && 'vocal_start_s' in data && 'vocal_end_s' in data);
+    (Boolean(stringValue(data.source_clip_id)) && 'vocal_start_s' in data && 'vocal_end_s' in data)
+  ));
   const hasResult = isVox ? Boolean(stringValue(data.id).trim()) : collectAudioUrls(payload).length > 0;
   const completeStates = states.length === 0 || states.every((state) => COMPLETE_STATES.has(state));
   const finished =
@@ -183,7 +185,7 @@ function collectAudioUrls(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(collectAudioUrls);
   if (value === null || typeof value !== 'object') return [];
   return Object.entries(record(value)).flatMap(([key, child]) => {
-    if (['audio_url', 'vocal_audio_url', 'file_url'].includes(key) && typeof child === 'string') {
+    if (['audio_url', 'file_url'].includes(key) && typeof child === 'string') {
       return child.startsWith('https://') ? [child] : [];
     }
     return collectAudioUrls(child);

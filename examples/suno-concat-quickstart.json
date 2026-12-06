@@ -92,7 +92,7 @@
             }
           },
           "pieceName": "@activepieces/piece-manual-trigger",
-          "pieceVersion": "0.1.9",
+          "pieceVersion": "0.0.8",
           "triggerName": "manual_trigger",
           "input": {}
         }

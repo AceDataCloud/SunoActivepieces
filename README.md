@@ -124,7 +124,7 @@ API requests verify HTTPS certificates and stay on `api.acedata.cloud`. Transpor
 ## Visual setup references
 
 ![Copy a key or open Manage Keys: real redacted Ace console](docs/screenshots/get-api-key-en.png)
-![Create a dedicated key: real redacted Ace console](docs/screenshots/create-api-key-en.png)
+
 ![Official Activepieces generic installation dialog](docs/screenshots/install-piece.png)
 
 References reused on 2026-10-18; [fixed sources and limits](docs/screenshots/onboarding-source.json). The installation picture is an official generic reference, not proof this Piece is in the shared catalog. After administrator installation, search the service name, select **Suno** from the installed `@acedatacloud/piece-suno` package, and keep the raw API key in the action connection. Source PR, immutable npm release, official shared-catalog acceptance and first use are separate stages.

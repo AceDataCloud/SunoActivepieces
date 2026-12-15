@@ -7,6 +7,8 @@ export const model = Property.StaticDropdown({
     { label: 'Suno v6', value: 'chirp-v6' },
     { label: 'Suno v6 Mini', value: 'chirp-v6-mini' },
     { label: 'Suno v6 Wild', value: 'chirp-v6-wild' },
+    { label: 'Suno v6.1', value: 'chirp-v6.1' },
+    { label: 'Suno v6.1 Wild', value: 'chirp-v6.1-wild' },
     { label: 'Suno v5.5 (legacy)', value: 'chirp-v5-5' },
     { label: 'Suno v5 (legacy)', value: 'chirp-v5' },
     { label: 'Suno v4.5 Plus (legacy)', value: 'chirp-v4-5-plus' },

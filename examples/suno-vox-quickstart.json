@@ -36,7 +36,7 @@
             "pieceName": "@acedatacloud/piece-suno",
             "actionName": "create_vox",
             "sampleData": {},
-            "pieceVersion": "0.1.9",
+            "pieceVersion": "0.1.10",
             "propertySettings": {
               "audioId": {
                 "type": "MANUAL"
@@ -70,7 +70,7 @@
               "pieceName": "@acedatacloud/piece-suno",
               "actionName": "get_task",
               "sampleData": {},
-              "pieceVersion": "0.1.9",
+              "pieceVersion": "0.1.10",
               "propertySettings": {
                 "taskId": {
                   "type": "MANUAL"

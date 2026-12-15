@@ -34,7 +34,7 @@
             "pieceName": "@acedatacloud/piece-suno",
             "actionName": "get_tasks",
             "sampleData": {},
-            "pieceVersion": "0.1.9",
+            "pieceVersion": "0.1.10",
             "propertySettings": {
               "taskIds": {
                 "type": "MANUAL"

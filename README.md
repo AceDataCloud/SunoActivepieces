@@ -4,6 +4,8 @@ Create and remix Suno music through Ace Data Cloud. The Piece has twelve actions
 
 **Distribution:** [`@acedatacloud/piece-suno`](https://www.npmjs.com/package/@acedatacloud/piece-suno) is a public npm package with provenance. This source targets version `0.1.9`; see npm for the published version. It is not listed in the shared Activepieces catalog. Activepieces currently permits external authors to publish Pieces as their own packages while unsolicited monorepo pull requests are paused. [中文指南](README.zh-CN.md)
 
+Set the song generation `model` to `chirp-v6.1` for standard V6.1 or `chirp-v6.1-wild` for variations in style and instrumentation.
+
 ## 1. Install the Piece
 
 In Activepieces 0.92.2, open **Platform Admin → Catalogue → Pieces → Install Piece**. Select **NPM Registry**, enter `@acedatacloud/piece-suno` and the published version (this release targets `0.1.9`), then choose **Install**. On the Community Edition instance tested for this guide, **Packed Archive (.tgz)** was disabled in the UI.

@@ -1,6 +1,6 @@
 {
   "name": "@acedatacloud/piece-suno",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "Create, remix and separate Suno music and query tasks through Ace Data Cloud for Activepieces",
   "type": "commonjs",
   "main": "./dist/src/index.js",
